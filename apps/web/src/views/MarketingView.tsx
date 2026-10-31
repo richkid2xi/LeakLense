@@ -18,12 +18,14 @@ export function MarketingView({
   isLoggedIn = false,
   user = null,
   onGoToApp,
+  onViewBlog,
 }: {
   onEnter: (url: string) => void;
   onLogin: () => void;
   isLoggedIn?: boolean;
   user?: { email?: string; name?: string } | null;
   onGoToApp?: () => void;
+  onViewBlog?: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -206,8 +208,15 @@ export function MarketingView({
           <a href="#safety" onClick={closeMenu}>
             Safety
           </a>
-          <a href="#faq" onClick={closeMenu}>
-            FAQ
+          <a
+            href="/blog"
+            onClick={(e) => {
+              e.preventDefault();
+              closeMenu();
+              onViewBlog?.();
+            }}
+          >
+            Blog
           </a>
           {isLoggedIn ? (
             <button
@@ -435,6 +444,15 @@ export function MarketingView({
             <a href="#findings">What we find</a>
             <a href="#coverage">Coverage</a>
             <a href="#safety">Safety</a>
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                onViewBlog?.();
+              }}
+            >
+              Blog
+            </a>
           </div>
           <div>
             <MicroLabel>SUPPORT</MicroLabel>

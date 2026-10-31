@@ -1,15 +1,21 @@
+# Dependencies
 node_modules/
+.pnpm-store/
+
+# Build outputs
 dist/
 build/
 .cache/
 .vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo
-*-debug.log*
+
+# Logs
 logs/
 *.log
-.claude-replay.*
-.tmp-*
+*-debug.log*
+npm-debug.log*
+pnpm-debug.log*
 
 # Environment files
 .env
@@ -22,11 +28,34 @@ logs/
 .turbo/
 coverage/
 
+# Prisma
+prisma/*.db
+prisma/*.db-journal
+
+# Testing
+coverage/
+.vitest/
+
 # OS files
 .DS_Store
 Thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# IDE / Editor
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+
+# Claude / AI tooling
+.claude-replay.*
+.tmp-*
 
 # Donor folder (read-only reference)
 figma-import/
-
-
