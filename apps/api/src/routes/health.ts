@@ -23,7 +23,7 @@ healthRouter.get("/stats", async (_req: Request, res: Response) => {
       userCount,
       scanCount,
     });
-  } catch (err) {
+  } catch {
     res.status(200).json({
       userCount: 0,
       scanCount: 0,
