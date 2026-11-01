@@ -93,8 +93,8 @@ export const firebaseDetector: Detector = {
                   maskedEvidence: {
                     location: probeUrl,
                     summary: `Realtime database returned open keys: ${keys.join(', ')}`,
-                    kind: 'database',
-                    keys,
+                    kind: 'table',
+                    columnNames: keys,
                   },
                   technicalSteps: [
                     'Open the Firebase Console > Realtime Database > Rules.',
@@ -175,8 +175,8 @@ export const firebaseDetector: Detector = {
                   maskedEvidence: {
                     location: firestoreUrl,
                     summary: `Collection '${col}' returned documents. Field names: ${fieldNames.join(', ') || 'none'}`,
-                    kind: 'collection',
-                    fields: fieldNames,
+                    kind: 'table',
+                    columnNames: fieldNames,
                   },
                   technicalSteps: [
                     'Open the Firebase Console > Firestore Database > Rules.',

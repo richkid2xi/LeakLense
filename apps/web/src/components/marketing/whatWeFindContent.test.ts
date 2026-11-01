@@ -46,10 +46,10 @@ describe("What We Find Cards Content Specification", () => {
       expect(card.statusChip).toBe("Sample");
     }
 
-    // Keys is implemented in packages/detectors; tables and storage are planned
+    // Keys, tables and storage are implemented in packages/detectors
     expect(WHAT_WE_FIND_CARDS[0]?.implemented).toBe(true);
-    expect(WHAT_WE_FIND_CARDS[1]?.implemented).toBe(false);
-    expect(WHAT_WE_FIND_CARDS[2]?.implemented).toBe(false);
+    expect(WHAT_WE_FIND_CARDS[1]?.implemented).toBe(true);
+    expect(WHAT_WE_FIND_CARDS[2]?.implemented).toBe(true);
   });
 
   it("keeps each description to one plain-English sentence of max 18 words", () => {

@@ -62,7 +62,7 @@ describe("How It Works Content and Honesty Specification", () => {
 
     // Unimplemented checks must be marked implemented: false
     const tablesCheck = SCAN_STEP_CHECKS.find((c) => c.id === "tables");
-    expect(tablesCheck?.implemented).toBe(false);
+    expect(tablesCheck?.implemented).toBe(true);
   });
 
   it("tells the agent to rotate the exposed key first in the fix prompt", () => {

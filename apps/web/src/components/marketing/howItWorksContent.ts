@@ -102,7 +102,7 @@ export const SCAN_STEP_CHECKS: ScanCheckItem[] = [
     id: "tables",
     title: "Open database tables",
     category: "Database",
-    implemented: false,
+    implemented: true,
     resultStatus: "issue",
     resultLabel: "Issue found",
   },

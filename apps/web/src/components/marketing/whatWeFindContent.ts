@@ -3,8 +3,8 @@
  *
  * DETECTOR IMPLEMENTATION STATUS:
  * - Keys in your JavaScript: Implemented in packages/detectors (secretsDetector)
- * - Open database tables: Planned in packages/detectors/src/registry.ts (supabaseAnonDetector, supabaseRlsDetector)
- * - Public storage: Planned in packages/detectors/src/registry.ts (storageDetector)
+ * - Open database tables: Implemented in packages/detectors (supabaseDetector, firebaseDetector)
+ * - Public storage: Implemented in packages/detectors (storageDetector)
  *
  * TODO: When a unified detector metadata constant is added to packages/shared, source
  * the implementation status directly from it instead of maintaining it here.
@@ -53,7 +53,7 @@ export const WHAT_WE_FIND_CARDS: WhatWeFindItem[] = [
     id: "tables",
     number: "02",
     title: "Open database tables",
-    implemented: false,
+    implemented: true,
     statusChip: "Sample",
     description: "Database tables readable by anonymous visitors because row-level security is not enabled.",
     before: {
@@ -73,7 +73,7 @@ export const WHAT_WE_FIND_CARDS: WhatWeFindItem[] = [
     id: "storage",
     number: "03",
     title: "Public storage",
-    implemented: false,
+    implemented: true,
     statusChip: "Sample",
     description: "Cloud storage buckets permit public file listing instead of requiring signed links.",
     before: {

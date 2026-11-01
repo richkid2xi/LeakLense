@@ -251,7 +251,7 @@ describe('BaaS Security Exposure Probes & Mock Server Gate', () => {
       const finding = result.findings[0]!
       expect(finding.type).toBe('LL-CHECK-SUPA-ANON')
       expect(finding.severity).toBe('critical') // 'email' & 'password_hash' trigger critical
-      expect(finding.maskedEvidence.columns).toEqual(['id', 'email', 'password_hash', 'role'])
+      expect(finding.maskedEvidence.columnNames).toEqual(['id', 'email', 'password_hash', 'role'])
 
       // CRITICAL SECURITY ASSERTION: Row values NEVER appear in findings, logs or output
       const findingDump = JSON.stringify(finding)
@@ -405,7 +405,7 @@ describe('BaaS Security Exposure Probes & Mock Server Gate', () => {
       const finding = result.findings[0]!
       expect(finding.type).toBe('LL-FIRE-001')
       expect(finding.severity).toBe('critical') // 'users' and 'orders' trigger critical
-      expect(finding.maskedEvidence.keys).toEqual(['users', 'orders', 'settings'])
+      expect(finding.maskedEvidence.columnNames).toEqual(['users', 'orders', 'settings'])
 
       // SECURITY ASSERTION: Realtime database payload values never leak
       expect(JSON.stringify(finding)).not.toContain(RTDB_SECRET)
@@ -441,7 +441,7 @@ describe('BaaS Security Exposure Probes & Mock Server Gate', () => {
       expect(result.status).toBe('issue_found')
       const finding = result.findings[0]!
       expect(finding.type).toBe('LL-FIRE-002')
-      expect(finding.maskedEvidence.fields).toEqual(['email', 'secret_token'])
+      expect(finding.maskedEvidence.columnNames).toEqual(['email', 'secret_token'])
 
       // SECURITY ASSERTION: Firestore secret values never leak
       expect(JSON.stringify(finding)).not.toContain(FIRESTORE_SECRET)
