@@ -12,6 +12,9 @@ import {
   FindingStatus,
   DomainScanItem,
   CompareScansResponse,
+  UiBadge,
+  UiBadgeDetail,
+  PublicBadgeData,
 } from "./types";
 
 export * from "./types";

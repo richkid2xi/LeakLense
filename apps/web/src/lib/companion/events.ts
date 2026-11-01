@@ -2,7 +2,7 @@ export type SeverityLevel = "Critical" | "High" | "Medium" | "Low";
 
 export interface CompanionEventPayloads {
   route_changed: {
-    route: "marketing" | "auth" | "app";
+    route: "marketing" | "auth" | "app" | "verify" | "badge_terms";
     screen?: string;
   };
   section_in_view: {

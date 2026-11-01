@@ -7,12 +7,10 @@ import {
   findForbiddenWords,
   assertNoForbiddenWords,
   formatBadgeDate,
-  FORBIDDEN_BADGE_WORDS,
   BADGE_ALLOWED_TEXT,
   BADGE_DIMENSIONS,
   type BadgeStyle,
   type BadgeState,
-  type BadgeStateInput,
 } from "./badge";
 
 describe("Opt-in Badge & Public Verification Specification", () => {
