@@ -52,3 +52,5 @@ export function discoverSourceMap(
     return null
   }
 }
+
+export * from './discovery/chunks'

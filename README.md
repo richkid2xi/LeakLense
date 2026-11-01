@@ -63,7 +63,7 @@ To validate the scanner's real-world behavior, a self-test deployment was create
 
 ### Planted Test Conditions (All Values Fake)
 
-- **Bundled Keys**: Five fake credentials inserted into client-side JavaScript (including fake OpenAI, Stripe secret, GitHub, AWS, and private key structures).
+- **Bundled Keys**: Fake credentials inserted into client-side JavaScript (including fake OpenAI, Stripe secret, GitHub, AWS, and private key structures).
 - **Public Git Metadata**: Exposed `.git` repository metadata files (`/.git/HEAD` and `/.git/config`).
 - **Permissive CORS**: An endpoint returning `Access-Control-Allow-Origin: *` alongside `Access-Control-Allow-Credentials: true`.
 - **SPA Fallback Test**: A request to `/.env` that returned HTTP 200 with `Content-Type: text/html` serving the single-page application index page.
@@ -114,7 +114,7 @@ The background worker pipeline (`apps/worker/src/pipeline/engine.ts`) executes f
 │            │ HTTP headers and initial HTML body.                       │
 ├────────────┼───────────────────────────────────────────────────────────┤
 │ Stage 1    │ Reading bundle                                            │
-│            │ Discovers public script assets on verified hostname;      │
+│            │ Discovers scripts, dynamic chunks, preloads (BFS depth 3);│
 │            │ downloads script bodies and extracts source map URLs.     │
 ├────────────┼───────────────────────────────────────────────────────────┤
 │ Stage 2    │ Checking Supabase                                         │
@@ -187,10 +187,33 @@ All outbound HTTP requests from the scanner use a hardened networking layer (`pa
 
 Detectors evaluate client-side assets using passive analysis:
 
-- **Secrets (`packages/detectors/src/secrets`)**: Matches patterns for OpenAI API keys, Stripe secret keys (`sk_live_...`, `sk_test_...`), GitHub personal access tokens (`ghp_...`, `github_pat_...`), AWS access keys (`AKIA...`, `ASIA...`), and private key blocks (`-----BEGIN PRIVATE KEY-----`). Harmless public identifiers (Stripe `pk_...`, Supabase anon JWTs, and Firebase web keys) are filtered out via `isKnownPublicKey`.
+- **Deep Chunk Discovery (`packages/detectors/src/discovery/chunks.ts`)**: Breadth-first search (BFS) up to depth 3, max 60 files, max 25 MB total, max 5 MB per file, concurrency 4, de-duplicated by normalized URL. Discovers script tags, modulepreload links, dynamic imports (`import("...")`), Vite `__vite__mapDeps`, Webpack chunk maps and `publicPath`, Next.js build manifests (`_buildManifest.js`, `_ssgManifest.js`), Service Worker precache manifests (`self.__WB_MANIFEST`, `precacheAndRoute`), and `sourceMappingURL` targets. Strictly scope-locked to the verified hostname; third-party assets are recorded as `"not scanned: third-party host"` and never fetched. Hitting any limit marks the secrets check as `could_not_test` (partial) with the reason, never a false pass.
+- **Comprehensive Key Formats (`packages/detectors/src/secrets`)**: Matches verified patterns across all major providers with linear-time safe regexes (tested against pathological 5 MB inputs without ReDoS):
+  - **Supabase**: Service_role JWT (`payload.role === 'service_role'`) and new secret key format (`sbs_[a-zA-Z0-9_-]{32,}`).
+  - **Paystack**: Secret keys (`sk_live_...`, `sk_test_...` with 40 hex chars). Public `pk_live_...` and `pk_test_...` are allowlisted.
+  - **Flutterwave**: Secret keys (`FLWSECK-...-X`, `FLWSECK_TEST-...-X`). Public `FLWPUBK-...` are allowlisted.
+  - **Anthropic**: API keys (`sk-ant-api03-...`, `sk-ant-admin01-...`, `sk-ant-usr-...`, `sk-ant-oat01-...`, `sk-ant-...{80,}`).
+  - **OpenAI**: Project keys (`sk-proj-...`), service account keys (`sk-svcacct-...`, `sk-admin-...`), and legacy format keys (`sk-...`).
+  - **Google Gemini**: Flagged exclusively when Generative Language / Gemini context is present (`gemini`, `generativelanguage`, `GoogleGenerativeAI`, `@google/generative-ai`, `generateContent`, `models/gemini`); otherwise treated as public by design (Firebase/Maps).
+  - **Twilio**: API key secrets (`SK[0-9a-fA-F]{32}`), and Account SIDs / 32-hex auth tokens with nearby context (`authToken`, `TWILIO_AUTH_TOKEN`).
+  - **SendGrid**: API keys (`SG\.[a-zA-Z0-9_-]{22}\.[a-zA-Z0-9_-]{40,64}`).
+  - **Resend**: API keys (`re_[a-zA-Z0-9_]{24,}`).
+  - **Mailgun**: API keys (`key-[0-9a-zA-Z]{32}`).
+  - **Slack**: API tokens (`xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-`) and webhook URLs (`https://hooks.slack.com/services/...`).
+  - **Discord**: Webhook URLs (`https://discord.com/api/webhooks/...`, `https://discordapp.com/api/webhooks/...`).
+  - **GitHub**: Personal access tokens (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_`).
+  - **npm**: Access tokens (`npm_[a-zA-Z0-9]{32,36}`).
+  - **Hugging Face**: API tokens (`hf_[a-zA-Z0-9]{32,}`).
+  - **Replicate**: API tokens (`r8_[a-zA-Z0-9]{32,}`).
+  - **Mapbox**: Secret tokens (`sk\.[a-zA-Z0-9._-]{20,}`). Public `pk.` are allowlisted.
+  - **Database Connection Strings**: Embedded credentials (`postgres://`, `postgresql://`, `mysql://`, `mongodb://`, `mongodb+srv://`, `redis://`, `rediss://`) with placeholder exclusion.
+  - **Ambiguous Live Keys**: Surrounding context inspected for Stripe, Clerk, Paystack, or generic unconfirmed (`LL-SECRET-GENERIC-LIVE`).
+  - **Public Allowlist**: Stripe `pk_`, Paystack `pk_`, Clerk `pk_`, Flutterwave `FLWPUBK`, Supabase `sbp_` and anon JWT, Firebase web keys (without Gemini context), Sentry DSNs, PostHog `phc_`, Mapbox `pk.`.
+  - **Deduplication**: One secret appearing in multiple chunks produces a single finding with all chunk locations.
+- **Source Maps & Original Code (`packages/detectors/src/sensitiveFiles/sourceMaps.ts`)**: Probes referenced `.map` files. When valid JSON is discovered, unpacks `sourcesContent` (up to 15 MB safety cap), scans original source files for secrets with identical detectors, and flags client-prefixed sensitive variable names (`VITE_` or `NEXT_PUBLIC_` containing `SECRET`, `PRIVATE`, `SERVICE_ROLE`, `PASSWORD`, `ADMIN_KEY`, `TOKEN`, `CREDENTIAL`) as High findings showing the variable name only. Elevates source map exposure severity dynamically (Critical if secrets found, High if sensitive env names found, Medium otherwise).
+- **Optional Low-Confidence Entropy Detector (`packages/detectors/src/secrets/entropy.ts`)**: Generic Shannon entropy detector for long random strings assigned to sensitive variables (`apiKey`, `secret`, `token`, `password`). Controlled behind an explicit flag (`enableEntropyDetector = false` by default), capped at Medium severity, labelled "Review this", under finding type `LL-GENERIC-ENTROPY`.
 - **Environment Files (`packages/detectors/src/sensitiveFiles/env.ts`)**: Probes `/.env`, `/.env.production`, and `/.env.local`. Checks for HTML doctypes or tags, verifies `KEY=VALUE` formatting, and extracts only variable names without recording values.
 - **Git Metadata (`packages/detectors/src/sensitiveFiles/git.ts`)**: Checks `/.git/HEAD` and `/.git/config`. Validates internal Git structures (`ref: refs/` or `[core]`). Probes for `/.git/index` to determine if object retrieval is possible, consolidating results into a single finding.
-- **Source Maps (`packages/detectors/src/sensitiveFiles/sourceMaps.ts`)**: Detects `//# sourceMappingURL=` directives. If referenced maps return HTTP 403 or 404, or do not contain valid source map JSON (`version`, `sources`, `mappings`), the check passes.
 - **CORS Configuration (`packages/detectors/src/cors`)**: Evaluates preflight responses and flags combinations of `Access-Control-Allow-Origin: *` with `Access-Control-Allow-Credentials: true`.
 
 ### 5.4. Scoring Algorithm

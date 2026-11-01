@@ -17,8 +17,8 @@ import {
 import {
   ALL_DETECTORS,
   detectTechnologies,
-  discoverPublicAssets,
-  discoverSourceMap,
+  discoverAndFetchChunks,
+  type ChunkDiscoveryLimits,
   type DetectorContext,
 } from '@leaklens/detectors'
 
@@ -40,6 +40,7 @@ export interface RunScanOptions {
   customFetcher?: FetchFunction
   customDerivedFetcher?: DerivedFetchFunction
   onProgress?: (stage: string, stepIndex: number) => Promise<void> | void
+  enableEntropyDetector?: boolean
 }
 
 /**
@@ -48,7 +49,7 @@ export interface RunScanOptions {
  * Flow:
  * 1. Scope lock: targets strictly verifiedHostname.
  * 2. Fetches root HTML using SSRF-hardened, pinned-IP HTTP client.
- * 3. Discovers scripts, preloads, and source maps referenced in the page.
+ * 3. Discovers scripts, dynamic chunks, preloads, and source maps referenced in the page (BFS depth 3, capped).
  * 4. Passively detects frontend and backend frameworks and providers.
  * 5. Runs all modular detectors (secrets, CORS, sensitive files, BaaS probes).
  * 6. Calculates exposure score and aggregates metrics.
@@ -75,31 +76,32 @@ export async function runScan(
   bytesRead += page.bytes
   requestsMade += 1
 
-  // 2. Discover JavaScript assets scope-locked to verifiedHostname
+  // 2. Discover JavaScript assets and dynamic chunks scope-locked to verifiedHostname
   await options.onProgress?.('Reading bundle', 1)
-  const assetUrls = discoverPublicAssets(page.body, page.url, verifiedHostname).slice(
-    0,
-    limits.maxAssets,
-  )
-  const assetBodies: string[] = []
-  const discoveredSourceMaps: Array<{ sourceMapUrl: string; assetUrl: string }> = []
-
-  for (const assetUrl of assetUrls) {
-    if (bytesRead >= limits.maxTotalBytes) break
-    try {
-      const asset = await fetcher(assetUrl, verifiedHostname, limits)
-      bytesRead += asset.bytes
-      requestsMade += 1
-      assetBodies.push(asset.body)
-
-      const sourceMapUrl = discoverSourceMap(asset.body, assetUrl, verifiedHostname)
-      if (sourceMapUrl) {
-        discoveredSourceMaps.push({ sourceMapUrl, assetUrl })
-      }
-    } catch {
-      // Individual asset fetch failure does not abort scan
-    }
+  const chunkLimits: ChunkDiscoveryLimits = {
+    maxDepth: limits.maxDepth ?? 3,
+    maxFiles: limits.maxAssets ?? 60,
+    maxTotalBytes: limits.maxTotalBytes ?? 25_000_000,
+    maxFileBytes: limits.maxResponseBytes ?? 5_000_000,
+    concurrency: limits.maxConcurrency ?? 4,
   }
+
+  const chunkResult = await discoverAndFetchChunks(
+    page.url,
+    page.body,
+    verifiedHostname,
+    async (url: string) => {
+      requestsMade += 1
+      const res = await fetcher(url, verifiedHostname, limits)
+      bytesRead += res.bytes
+      return res
+    },
+    chunkLimits,
+  )
+
+  const assetBodies = chunkResult.chunks.map(c => c.body)
+  const assetUrls = chunkResult.chunks.map(c => c.url)
+  const discoveredSourceMaps = chunkResult.sourceMaps
 
   // 3. Passive technology stack identification
   await options.onProgress?.('Checking Supabase', 2)
@@ -145,7 +147,11 @@ export async function runScan(
     },
     detectedTechnologies: detectedStack,
     discoveredAssets: assetUrls,
+    discoveredChunks: chunkResult.chunks,
     discoveredSourceMaps,
+    thirdPartyAssets: chunkResult.thirdPartyAssets,
+    chunkLimitHit: chunkResult.limitHit,
+    enableEntropyDetector: options.enableEntropyDetector ?? false,
     html: page.body,
     assetBodies,
     responseHeaders: corsHeaders ?? page.headers,

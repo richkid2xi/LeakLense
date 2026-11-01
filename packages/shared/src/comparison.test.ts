@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { compareScans } from './comparison'
+import { compareScans, mapFindingTypeToCheckId } from './comparison'
 import type { Finding } from './finding'
 
 function makeMockFinding(id: string, type: string, location: string, maskedValue?: string): Finding {
@@ -126,5 +126,17 @@ describe('compareScans pure function', () => {
     expect(result.counts.new).toBe(1)
     expect(result.newFindings[0]?.status).toBe('new')
     expect(result.newFindings[0]?.label).toBe('New')
+  })
+
+  it('maps new finding types to appropriate check IDs', () => {
+    expect(mapFindingTypeToCheckId('LL-SECRET-PAYSTACK')).toBe('LL-CHECK-KEYS')
+    expect(mapFindingTypeToCheckId('LL-SECRET-OPENAI')).toBe('LL-CHECK-KEYS')
+    expect(mapFindingTypeToCheckId('LL-SECRET-ANTHROPIC')).toBe('LL-CHECK-KEYS')
+    expect(mapFindingTypeToCheckId('LL-SECRET-DATABASE')).toBe('LL-CHECK-KEYS')
+    expect(mapFindingTypeToCheckId('LL-GENERIC-ENTROPY')).toBe('LL-CHECK-KEYS')
+    expect(mapFindingTypeToCheckId('LL-ENV-NAME-001')).toBe('LL-CHECK-SOURCEMAPS')
+    expect(mapFindingTypeToCheckId('LL-FILE-SOURCEMAP')).toBe('LL-CHECK-SOURCEMAPS')
+    expect(mapFindingTypeToCheckId('LL-FILE-ENV')).toBe('LL-CHECK-ENV')
+    expect(mapFindingTypeToCheckId('LL-FILE-GIT')).toBe('LL-CHECK-GIT')
   })
 })

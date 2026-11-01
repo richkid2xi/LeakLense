@@ -30,7 +30,10 @@ export interface ScanComparisonResult {
  */
 export function mapFindingTypeToCheckId(findingType: string): string {
   const t = (findingType || '').toUpperCase()
-  if (t.startsWith('LL-SECRET') || t.startsWith('LL-KEY')) {
+  if (t.startsWith('LL-ENV-NAME')) {
+    return 'LL-CHECK-SOURCEMAPS'
+  }
+  if (t.startsWith('LL-SECRET') || t.startsWith('LL-KEY') || t.startsWith('LL-GENERIC-ENTROPY')) {
     return 'LL-CHECK-KEYS'
   }
   if (t.startsWith('LL-CHECK-SUPA') || t.startsWith('LL-SUPA')) {
@@ -42,7 +45,7 @@ export function mapFindingTypeToCheckId(findingType: string): string {
   if (t.startsWith('LL-CHECK-STOR') || t.startsWith('LL-STOR') || t.includes('BUCKET')) {
     return 'LL-CHECK-STORAGE'
   }
-  if (t.startsWith('LL-FILE-ENV') || t.includes('ENV')) {
+  if (t.startsWith('LL-FILE-ENV')) {
     return 'LL-CHECK-ENV'
   }
   if (t.startsWith('LL-FILE-GIT') || t.includes('GIT')) {
@@ -50,6 +53,9 @@ export function mapFindingTypeToCheckId(findingType: string): string {
   }
   if (t.startsWith('LL-FILE-SOURCEMAP') || t.includes('SOURCEMAP') || t.includes('MAP')) {
     return 'LL-CHECK-SOURCEMAPS'
+  }
+  if (t.includes('ENV')) {
+    return 'LL-CHECK-ENV'
   }
   if (t.startsWith('LL-CONFIG-CORS') || t.includes('CORS')) {
     return 'LL-CHECK-CORS'
@@ -59,6 +65,9 @@ export function mapFindingTypeToCheckId(findingType: string): string {
   }
   if (t.startsWith('LL-PORTAL-ADMIN') || t.includes('ADMIN')) {
     return 'LL-CHECK-ADMIN'
+  }
+  if (t.startsWith('LL-STORAGE')) {
+    return 'LL-CHECK-BUCKETS'
   }
   if (t.startsWith('LL-AI-CLIENT') || t.includes('AI')) {
     return 'LL-CHECK-AI-CLIENT'
@@ -123,8 +132,6 @@ export function compareScans(
       afterCheckMap.set(id, c)
       if (id === 'LL-CHECK-KEYS') afterCheckMap.set('LL-CHECK-SECRETS', c)
       if (id === 'LL-CHECK-SECRETS') afterCheckMap.set('LL-CHECK-KEYS', c)
-      if (id === 'LL-CHECK-SUPA-ANON') afterCheckMap.set('LL-CHECK-SUPABASE', c)
-      if (id === 'LL-CHECK-STORAGE') afterCheckMap.set('LL-CHECK-BUCKETS', c)
     }
   }
 

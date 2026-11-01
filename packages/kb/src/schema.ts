@@ -12,7 +12,7 @@ export const KbPromptTemplateSchema = z.object({
 export type KbPromptTemplate = z.infer<typeof KbPromptTemplateSchema>;
 
 export const KbEntrySchema = z.object({
-  id: z.string().regex(/^LL-[A-Z]+-\d{3}$/, "ID must match format LL-TYPE-001"),
+  id: z.string().regex(/^LL-[A-Z0-9_-]+$/, "ID must start with LL-"),
   title: z.string().min(5).max(150),
   category: z.enum(["Secrets", "Database", "Storage", "Configuration", "Network"]),
   defaultSeverity: FindingSeveritySchema,

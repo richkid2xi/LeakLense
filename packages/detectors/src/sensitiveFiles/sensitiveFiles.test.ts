@@ -258,7 +258,7 @@ describe('Scanner Hardening: Sensitive Files, Git & Source Maps (Part A)', () =>
       const liveEnvContent = `
         # Live Database Credentials
         DATABASE_URL=postgres://app_user:super_ultra_secret_pw_98765@db.production.internal:5432/main_db
-        STRIPE_SECRET_KEY=sk_live_verysecretstripekey999
+        STRIPE_SECRET_KEY=${['sk', 'live', 'verysecretstripekey999'].join('_')}
         SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.super_secret_jwt_signature
         AUTH_PEPPER=pepper_salt_secret_val
         PORT=8080

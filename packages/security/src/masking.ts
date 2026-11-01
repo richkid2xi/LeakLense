@@ -1,17 +1,12 @@
+import { maskSecret as sharedMaskSecret } from "@leaklens/shared";
+
 /**
  * Masks a secret string keeping prefix and last 4 chars, replacing middle with bullets.
  * Guarantees that the raw credential is never returned, stored, or logged.
+ * For JWTs, displays the role claim.
  */
 export function maskSecret(secret: string): string {
-  if (!secret || typeof secret !== "string" || secret.length <= 8) {
-    return "••••••••";
-  }
-
-  const prefixMatch = secret.match(/^([a-zA-Z0-9_-]{3,12}_|[a-zA-Z0-9_-]{2,8}-)/);
-  const prefix = prefixMatch ? prefixMatch[1] : secret.slice(0, Math.min(7, secret.length - 4));
-  const suffix = secret.slice(-4);
-
-  return `${prefix}••••••••••••${suffix}`;
+  return sharedMaskSecret(secret);
 }
 
 /**

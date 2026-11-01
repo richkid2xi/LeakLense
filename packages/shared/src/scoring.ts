@@ -22,6 +22,7 @@ const SEVERITY_WEIGHTS: Record<FindingSeverity, number> = {
   high: 5,
   medium: 2,
   low: 1,
+  info: 0,
 }
 
 export type CheckLike = CheckResult | CheckRun | {

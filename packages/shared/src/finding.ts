@@ -1,19 +1,20 @@
 import { z } from "zod";
 import { MaskedEvidenceSchema } from "./evidence";
 
-export const FindingSeveritySchema = z.enum(["critical", "high", "medium", "low"]);
+export const FindingSeveritySchema = z.enum(["critical", "high", "medium", "low", "info"]);
 export type FindingSeverity = z.infer<typeof FindingSeveritySchema>;
-
-export const FindingConfidenceSchema = z.enum(["confirmed", "high", "possible"]);
-export type FindingConfidence = z.infer<typeof FindingConfidenceSchema>;
 
 export const FindingStatusSchema = z.enum(["open", "fixed", "ignored"]);
 export type FindingStatus = z.infer<typeof FindingStatusSchema>;
 
+export const FindingConfidenceSchema = z.enum(["confirmed", "high", "medium", "low"]);
+export type FindingConfidence = z.infer<typeof FindingConfidenceSchema>;
+
 export const FindingReferenceSchema = z.object({
   title: z.string(),
-  url: z.string(),
+  url: z.string().url(),
 });
+
 export type FindingReference = z.infer<typeof FindingReferenceSchema>;
 
 export const FindingSchema = z.object({

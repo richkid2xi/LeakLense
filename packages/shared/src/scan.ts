@@ -23,9 +23,12 @@ export type DetectedStack = z.infer<typeof DetectedStackSchema>;
 export const ScanLimitsSchema = z.object({
   requestTimeoutMs: z.number().default(10000),
   maxRedirects: z.number().default(3),
-  maxResponseBytes: z.number().default(2000000), // 2MB cap
-  maxAssets: z.number().default(40),
-  maxTotalBytes: z.number().default(12000000), // 12MB total cap
+  maxResponseBytes: z.number().default(5000000),
+  maxAssets: z.number().default(60),
+  maxTotalBytes: z.number().default(25000000),
+  maxDepth: z.number().default(3),
+  maxConcurrency: z.number().default(4),
+  maxSourceMapBytes: z.number().default(15000000), // 12MB total cap
 });
 
 export type ScanLimits = z.infer<typeof ScanLimitsSchema>;
@@ -33,9 +36,12 @@ export type ScanLimits = z.infer<typeof ScanLimitsSchema>;
 export const DEFAULT_SCAN_LIMITS: ScanLimits = {
   requestTimeoutMs: 10000,
   maxRedirects: 3,
-  maxResponseBytes: 2000000,
-  maxAssets: 40,
-  maxTotalBytes: 12000000,
+  maxResponseBytes: 5000000,
+  maxAssets: 60,
+  maxTotalBytes: 25000000,
+  maxDepth: 3,
+  maxConcurrency: 4,
+  maxSourceMapBytes: 15000000,
 };
 
 export const ScanMetricsSchema = z.object({
