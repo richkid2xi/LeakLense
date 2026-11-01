@@ -148,3 +148,47 @@ export interface CreateScanOptions {
   checks?: string[];
   authorized: boolean;
 }
+
+export interface UiBadge {
+  id: string;
+  publicId: string;
+  enabled: boolean;
+  displayMode: "neutral" | "clean_when_true";
+  style: "light" | "dark" | "compact";
+  createdAt: string;
+  rotatedAt?: string | null;
+  revokedAt?: string | null;
+}
+
+export interface UiBadgeDetail {
+  badgesEnabled: boolean;
+  badge: UiBadge;
+  domain: {
+    id: string;
+    hostname: string;
+    status: string;
+    expiresAt?: string | null;
+  };
+  hasCompletedScan: boolean;
+  expiryDate: string | null;
+  isExpiringSoon: boolean;
+  currentState: {
+    state: "neutral" | "clean" | "expired" | "invalid";
+    publicApiStatus: "active_neutral" | "active_clean" | "expired" | "invalid";
+    hostname?: string;
+    lastScanDate?: string;
+    checkedAt: string;
+    text: string;
+  };
+  embedSnippets: {
+    html: string;
+    markdown: string;
+  };
+}
+
+export interface PublicBadgeData {
+  status: "active_neutral" | "active_clean" | "expired" | "invalid";
+  hostname?: string;
+  lastScanDate?: string;
+  checkedAt: string;
+}

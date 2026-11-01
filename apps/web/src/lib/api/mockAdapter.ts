@@ -356,4 +356,77 @@ export const mockAdapter = {
     findingsStore = [...initialMockFindings];
     scansStore = [...initialMockScans];
   },
+
+  async getBadge(domainId: string): Promise<any> {
+    return {
+      badgesEnabled: true,
+      badge: {
+        id: "mock-badge-1",
+        publicId: "mock-badge-pub-id-1234",
+        enabled: true,
+        displayMode: "clean_when_true",
+        style: "light",
+        createdAt: new Date().toISOString(),
+      },
+      domain: {
+        id: domainId,
+        hostname: "lovable-sample.app",
+        status: "verified",
+        expiresAt: new Date(Date.now() + 25 * 24 * 60 * 60 * 1000).toISOString(),
+      },
+      hasCompletedScan: true,
+      expiryDate: new Date(Date.now() + 25 * 24 * 60 * 60 * 1000).toISOString(),
+      isExpiringSoon: false,
+      currentState: {
+        state: "clean",
+        publicApiStatus: "active_clean",
+        hostname: "lovable-sample.app",
+        lastScanDate: "Oct 25, 2026",
+        checkedAt: new Date().toISOString(),
+        text: "No issues found in the checks we ran",
+      },
+      embedSnippets: {
+        html: '<a href="https://leaklens.com/verify/mock-badge-pub-id-1234" target="_blank" rel="noopener noreferrer"><img src="https://leaklens.com/badge/mock-badge-pub-id-1234.svg" alt="Scanned by LeakLens" width="320" height="32"></a>',
+        markdown: '[![Scanned by LeakLens](https://leaklens.com/badge/mock-badge-pub-id-1234.svg)](https://leaklens.com/verify/mock-badge-pub-id-1234)',
+      },
+    };
+  },
+
+  async enableBadge(_domainId: string): Promise<any> {
+    return { message: "Badge enabled", badge: { enabled: true } };
+  },
+
+  async disableBadge(_domainId: string): Promise<any> {
+    return { message: "Badge disabled", badge: { enabled: false } };
+  },
+
+  async updateBadge(_domainId: string, options: any): Promise<any> {
+    return { message: "Badge updated", badge: options };
+  },
+
+  async rotateBadge(_domainId: string): Promise<any> {
+    return { message: "Badge rotated", badge: { publicId: "new-rotated-public-id" } };
+  },
+
+  async renewBadge(_domainId: string): Promise<any> {
+    return { message: "Badge renewed", scan: { id: "new-scan-1" } };
+  },
+
+  async lookupPublicBadge(_query: string): Promise<any> {
+    return {
+      status: "active_clean",
+      hostname: "lovable-sample.app",
+      lastScanDate: "Oct 25, 2026",
+      checkedAt: new Date().toISOString(),
+    };
+  },
+
+  async getPublicBadge(_publicId: string): Promise<any> {
+    return {
+      status: "active_clean",
+      hostname: "lovable-sample.app",
+      lastScanDate: "Oct 25, 2026",
+      checkedAt: new Date().toISOString(),
+    };
+  },
 };

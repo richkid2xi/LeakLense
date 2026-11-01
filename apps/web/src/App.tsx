@@ -4,12 +4,28 @@ import { NodeNetwork } from "./components/common/NodeNetwork";
 import { MarketingView } from "./views/MarketingView";
 import { AuthMode, AuthScreen } from "./views/AuthScreen";
 import { LoggedInApp } from "./views/LoggedInApp";
+import { VerifyView } from "./views/VerifyView";
+import { BadgeTermsView } from "./views/BadgeTermsView";
 import { supabase } from "./lib/supabase";
 
 export { VerificationModal } from "./components/modals/VerificationModal";
 
 export default function App() {
-  const [view, setView] = useState<"marketing" | "auth" | "app">("marketing");
+  const [view, setView] = useState<"marketing" | "auth" | "app" | "verify" | "badge_terms">(() => {
+    if (typeof window !== "undefined") {
+      const path = window.location.pathname;
+      if (path.startsWith("/verify")) return "verify";
+      if (path === "/terms/badge" || path === "/badge/terms") return "badge_terms";
+    }
+    return "marketing";
+  });
+  const [verifyId, setVerifyId] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const match = window.location.pathname.match(/^\/verify\/([^/]+)/);
+      return match ? match[1]! : "";
+    }
+    return "";
+  });
   const [authMode, setAuthMode] = useState<AuthMode>("signup");
   const [initialUrl, setInitialUrl] = useState("");
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -26,12 +42,33 @@ export default function App() {
   };
 
   useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      if (path.startsWith("/verify")) {
+        const match = path.match(/^\/verify\/([^/]+)/);
+        setVerifyId(match ? match[1]! : "");
+        setView("verify");
+      } else if (path === "/terms/badge" || path === "/badge/terms") {
+        setView("badge_terms");
+      } else if (!isLoggedIn) {
+        setView("marketing");
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [isLoggedIn]);
+
+  useEffect(() => {
     // Check initial active session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         setIsLoggedIn(true);
         setUser(extractUser(session));
-        setView("app");
+        // Don't override verify page if user directly navigated to it
+        if (!window.location.pathname.startsWith("/verify") && !window.location.pathname.includes("/terms/badge")) {
+          setView("app");
+        }
       } else {
         setIsLoggedIn(false);
         setUser(null);
@@ -67,6 +104,41 @@ export default function App() {
   return (
     <>
       <NodeNetwork />
+      {view === "verify" && (
+        <VerifyView
+          initialId={verifyId}
+          onGoHome={() => {
+            window.history.pushState({}, "", "/");
+            setView(isLoggedIn ? "app" : "marketing");
+          }}
+          onScanApp={() => {
+            window.history.pushState({}, "", "/");
+            setView(isLoggedIn ? "app" : "marketing");
+            window.scrollTo(0, 0);
+          }}
+          onViewTerms={() => {
+            window.history.pushState({}, "", "/terms/badge");
+            setView("badge_terms");
+          }}
+          onViewCoverage={() => {
+            window.history.pushState({}, "", "/#coverage");
+            setView("marketing");
+          }}
+        />
+      )}
+      {view === "badge_terms" && (
+        <BadgeTermsView
+          onGoHome={() => {
+            window.history.pushState({}, "", "/");
+            setView(isLoggedIn ? "app" : "marketing");
+          }}
+          onScanApp={() => {
+            window.history.pushState({}, "", "/");
+            setView(isLoggedIn ? "app" : "marketing");
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
       {view === "app" && (
         <LoggedInApp
           initialUrl={initialUrl}

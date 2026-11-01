@@ -39,6 +39,7 @@ model Domain {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   verifications Verification[]
   scans         Scan[]
+  badge         Badge?
 
   @@index([userId])
   @@index([hostname])
@@ -169,4 +170,23 @@ model Subscription {
   @@index([userId])
   @@index([status])
   @@map("subscriptions")
+}
+
+model Badge {
+  id          String    @id @default(uuid())
+  domainId    String    @unique
+  publicId    String    @unique
+  enabled     Boolean   @default(false)
+  displayMode String    @default("neutral") // "neutral" | "clean_when_true"
+  style       String    @default("light")   // "light" | "dark" | "compact"
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  rotatedAt   DateTime?
+  revokedAt   DateTime?
+
+  domain      Domain    @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@index([publicId])
+  @@index([domainId])
+  @@map("badges")
 }

@@ -224,5 +224,110 @@ describe('verification service', () => {
       expect(res.eligible).toBe(true)
       expect(res.domain.hostname).toBe('example.com')
     })
+
+    it('renews 30-day verification automatically when proof is still in place on rescan', async () => {
+      const prisma = createMockPrisma()
+      vi.mocked(prisma.domain.findFirst).mockResolvedValue({
+        id: 'domain-1',
+        userId: 'user-1',
+        hostname: 'example.com',
+        status: 'verified',
+        verifiedAt: new Date(Date.now() - 35 * 24 * 60 * 60 * 1000), // Scan expired 5 days ago
+        expiresAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      vi.mocked(prisma.verification.findFirst).mockResolvedValue({
+        id: 'ver-1',
+        domainId: 'domain-1',
+        method: 'dns_txt',
+        token: 'token123',
+        tokenHash: 'hash123',
+        tokenPreview: 'tok...',
+        status: 'verified',
+        attempts: 1,
+        lastError: null,
+        verifiedAt: new Date(),
+        expiresAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+
+      const customVerifier = vi.fn().mockResolvedValue({
+        verified: true,
+        checkedAt: new Date().toISOString(),
+      })
+
+      const res = await assertDomainScanEligible('domain-1', 'user-1', prisma, customVerifier)
+      expect(res.eligible).toBe(true)
+      expect(customVerifier).toHaveBeenCalledWith(
+        expect.objectContaining({
+          hostname: 'example.com',
+          expectedHash: 'hash123',
+        }),
+      )
+      expect(prisma.domain.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'domain-1' },
+          data: expect.objectContaining({
+            status: 'verified',
+          }),
+        }),
+      )
+      expect(prisma.verification.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'ver-1' },
+          data: expect.objectContaining({
+            status: 'verified',
+          }),
+        }),
+      )
+    })
+
+    it('marks domain expired and sends user to verify screen when proof is missing on rescan', async () => {
+      const prisma = createMockPrisma()
+      vi.mocked(prisma.domain.findFirst).mockResolvedValue({
+        id: 'domain-1',
+        userId: 'user-1',
+        hostname: 'example.com',
+        status: 'verified',
+        verifiedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000),
+        expiresAt: new Date(Date.now() - 1000),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      vi.mocked(prisma.verification.findFirst).mockResolvedValue({
+        id: 'ver-1',
+        domainId: 'domain-1',
+        method: 'dns_txt',
+        token: 'token123',
+        tokenHash: 'hash123',
+        tokenPreview: 'tok...',
+        status: 'verified',
+        attempts: 1,
+        lastError: null,
+        verifiedAt: new Date(),
+        expiresAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+
+      const customVerifier = vi.fn().mockResolvedValue({
+        verified: false,
+        checkedAt: new Date().toISOString(),
+        reason: 'TXT record not found',
+      })
+
+      await expect(
+        assertDomainScanEligible('domain-1', 'user-1', prisma, customVerifier),
+      ).rejects.toThrow(/Ownership proof .* is no longer detected/)
+
+      expect(prisma.domain.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'domain-1' },
+          data: { status: 'expired' },
+        }),
+      )
+    })
   })
 })

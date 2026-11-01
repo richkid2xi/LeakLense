@@ -2,9 +2,11 @@ import express, { Express, Request, Response } from 'express'
 import cors from 'cors'
 import type { PrismaClient } from '@prisma/client'
 import { healthRouter } from './routes/health'
+import { createPublicBadgesRouter } from './routes/publicBadges'
 import { createDomainsRouter } from './routes/domains'
 import { createScansRouter, type ScanEnqueuer } from './routes/scans'
 import { createFindingsRouter } from './routes/findings'
+import { createBadgesRouter } from './routes/badges'
 import { requireAuth } from './middleware/auth'
 import { rateLimit } from './middleware/rateLimit'
 import { errorHandler } from './middleware/errors'
@@ -27,12 +29,17 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(healthRouter)
   app.use('/api', healthRouter)
 
+  // Public badge routes (No auth, no cookies, no Set-Cookie header)
+  const publicBadgesRouter = createPublicBadgesRouter(options.prisma)
+  app.use(publicBadgesRouter)
+
   // Authenticated routes
   app.use(requireAuth)
 
   const domainsRouter = createDomainsRouter(options.prisma)
   const scansRouter = createScansRouter(options.prisma, options.scanEnqueuer)
   const findingsRouter = createFindingsRouter(options.prisma)
+  const badgesRouter = createBadgesRouter(options.prisma, options.scanEnqueuer)
 
   app.use(domainsRouter)
   app.use('/api', domainsRouter)
@@ -42,6 +49,9 @@ export function createApp(options: AppOptions = {}): Express {
 
   app.use(findingsRouter)
   app.use('/api', findingsRouter)
+
+  app.use(badgesRouter)
+  app.use('/api', badgesRouter)
 
   // 404 handler
   app.use((_req: Request, res: Response) => {

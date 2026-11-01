@@ -349,12 +349,16 @@ export async function checkDomainVerification(
 
 /**
  * Validates whether a domain is currently eligible for a scan.
- * Per Amendment e: Verification expires after 30 days and MUST be valid and active.
+ * Per Amendment e & renewal rules:
+ * - A rescan re-checks verification first. If the proof (DNS record, file or meta tag)
+ *   is still in place, that re-check renews the 30-day verification automatically.
+ * - Only if the proof is missing is the user sent back to the verify screen.
  */
 export async function assertDomainScanEligible(
   domainId: string,
   userId: string,
   prisma: PrismaClient,
+  customVerifier?: typeof verifyOwnership,
 ): Promise<{ eligible: true; domain: { id: string; hostname: string } }> {
   const domain = await prisma.domain.findFirst({
     where: {
@@ -365,6 +369,64 @@ export async function assertDomainScanEligible(
 
   if (!domain) {
     throw new VerificationError('Domain not found or access denied.', 404)
+  }
+
+  // 1. Fetch latest verification challenge
+  const verification = await prisma.verification.findFirst({
+    where: { domainId: domain.id },
+    orderBy: { createdAt: 'desc' },
+  })
+
+  // 2. If domain was verified previously and has a challenge token hash, re-check proof first
+  if (verification?.tokenHash && domain.verifiedAt) {
+    let checkResult: VerificationCheckResult | null = null
+    try {
+      if (customVerifier) {
+        checkResult = await customVerifier({
+          hostname: domain.hostname,
+          method: verification.method,
+          expectedHash: verification.tokenHash,
+        })
+      } else {
+        checkResult = await verifyOwnershipAny(domain.hostname, verification.tokenHash)
+      }
+    } catch {
+      checkResult = { verified: false, checkedAt: new Date().toISOString() }
+    }
+
+    if (checkResult?.verified) {
+      // Proof is still in place! Renew the 30-day verification automatically!
+      const now = new Date()
+      const newExpiresAt = new Date(now.getTime() + VERIFICATION_EXPIRY_MS)
+      await prisma.domain.update({
+        where: { id: domain.id },
+        data: {
+          status: 'verified',
+          verifiedAt: now,
+          expiresAt: newExpiresAt,
+        },
+      })
+      await prisma.verification.update({
+        where: { id: verification.id },
+        data: {
+          status: 'verified',
+          verifiedAt: now,
+          expiresAt: newExpiresAt,
+          lastError: null,
+        },
+      })
+      return { eligible: true, domain: { id: domain.id, hostname: domain.hostname } }
+    }
+
+    // Proof was NOT found. If verification has expired or proof was removed:
+    await prisma.domain.update({
+      where: { id: domain.id },
+      data: { status: 'expired' },
+    })
+    throw new VerificationError(
+      `Ownership proof (DNS TXT, meta tag, or verification file) is no longer detected on '${domain.hostname}'. Please re-verify ownership before scanning.`,
+      403,
+    )
   }
 
   if (domain.status !== 'verified' || !domain.verifiedAt) {

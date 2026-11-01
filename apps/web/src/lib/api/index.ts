@@ -83,3 +83,38 @@ export async function compareScans(beforeId: string, afterId: string): Promise<C
 export async function getPublicStats(): Promise<{ userCount: number; scanCount: number }> {
   return httpAdapter.getPublicStats();
 }
+
+export async function getBadge(domainId: string): Promise<UiBadgeDetail> {
+  return (adapter as any).getBadge ? (adapter as any).getBadge(domainId) : httpAdapter.getBadge(domainId);
+}
+
+export async function enableBadge(domainId: string): Promise<{ message: string; badge: UiBadge }> {
+  return (adapter as any).enableBadge ? (adapter as any).enableBadge(domainId) : httpAdapter.enableBadge(domainId);
+}
+
+export async function disableBadge(domainId: string): Promise<{ message: string; badge: UiBadge }> {
+  return (adapter as any).disableBadge ? (adapter as any).disableBadge(domainId) : httpAdapter.disableBadge(domainId);
+}
+
+export async function updateBadge(
+  domainId: string,
+  options: { displayMode?: "neutral" | "clean_when_true"; style?: "light" | "dark" | "compact" }
+): Promise<{ message: string; badge: UiBadge }> {
+  return (adapter as any).updateBadge ? (adapter as any).updateBadge(domainId, options) : httpAdapter.updateBadge(domainId, options);
+}
+
+export async function rotateBadge(domainId: string): Promise<{ message: string; badge: UiBadge }> {
+  return (adapter as any).rotateBadge ? (adapter as any).rotateBadge(domainId) : httpAdapter.rotateBadge(domainId);
+}
+
+export async function renewBadge(domainId: string): Promise<{ scan: any; message: string }> {
+  return (adapter as any).renewBadge ? (adapter as any).renewBadge(domainId) : httpAdapter.renewBadge(domainId);
+}
+
+export async function lookupPublicBadge(query: string): Promise<PublicBadgeData> {
+  return httpAdapter.lookupPublicBadge(query);
+}
+
+export async function getPublicBadge(publicId: string): Promise<PublicBadgeData> {
+  return httpAdapter.getPublicBadge(publicId);
+}

@@ -10,6 +10,9 @@ import {
   FindingStatus,
   DomainScanItem,
   CompareScansResponse,
+  UiBadge,
+  UiBadgeDetail,
+  PublicBadgeData,
 } from "./types";
 
 import { supabase } from "../supabase";
@@ -390,5 +393,60 @@ export const httpAdapter = {
     } catch {
       return { userCount: 0, scanCount: 0 };
     }
+  },
+
+  async getBadge(domainId: string): Promise<UiBadgeDetail> {
+    return request<UiBadgeDetail>(`/domains/${encodeURIComponent(domainId)}/badge`);
+  },
+
+  async enableBadge(domainId: string): Promise<{ message: string; badge: UiBadge }> {
+    return request<{ message: string; badge: UiBadge }>(
+      `/domains/${encodeURIComponent(domainId)}/badge/enable`,
+      { method: "POST" }
+    );
+  },
+
+  async disableBadge(domainId: string): Promise<{ message: string; badge: UiBadge }> {
+    return request<{ message: string; badge: UiBadge }>(
+      `/domains/${encodeURIComponent(domainId)}/badge/disable`,
+      { method: "POST" }
+    );
+  },
+
+  async updateBadge(
+    domainId: string,
+    options: { displayMode?: "neutral" | "clean_when_true"; style?: "light" | "dark" | "compact" }
+  ): Promise<{ message: string; badge: UiBadge }> {
+    return request<{ message: string; badge: UiBadge }>(
+      `/domains/${encodeURIComponent(domainId)}/badge`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(options),
+      }
+    );
+  },
+
+  async rotateBadge(domainId: string): Promise<{ message: string; badge: UiBadge }> {
+    return request<{ message: string; badge: UiBadge }>(
+      `/domains/${encodeURIComponent(domainId)}/badge/rotate`,
+      { method: "POST" }
+    );
+  },
+
+  async renewBadge(domainId: string): Promise<{ scan: any; message: string }> {
+    return request<{ scan: any; message: string }>(
+      `/domains/${encodeURIComponent(domainId)}/badge/renew`,
+      { method: "POST" }
+    );
+  },
+
+  async lookupPublicBadge(query: string): Promise<PublicBadgeData> {
+    const res = await fetch(`${API_BASE}/api/public/badges/lookup?q=${encodeURIComponent(query)}`);
+    return res.json();
+  },
+
+  async getPublicBadge(publicId: string): Promise<PublicBadgeData> {
+    const res = await fetch(`${API_BASE}/api/public/badges/${encodeURIComponent(publicId)}`);
+    return res.json();
   },
 };

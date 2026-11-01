@@ -16,6 +16,8 @@ import { validateScanUrl } from "../components/marketing/UrlForm";
 import { supabase } from "../lib/supabase";
 import { CustomDropdown } from "../components/common/CustomDropdown";
 import { ExpandableFindingGroup } from "../components/common/ExpandableFindingGroup";
+import { BadgePanel } from "../components/badges/BadgePanel";
+import type { UiBadgeDetail } from "../lib/api";
 
 export type Screen = "new" | "verify" | "progress" | "results" | "history" | "apps" | "compare" | "settings" | "failed";
 
@@ -113,6 +115,19 @@ export function LoggedInApp({
   const [appFilter, setAppFilter] = useState<string>(initialParams?.get("app") || "all");
   const [resultFilter, setResultFilter] = useState<string>(initialParams?.get("result") || "all");
   const [dateFilter, setDateFilter] = useState<string>(initialParams?.get("date") || "all");
+
+  const [badgeDomain, setBadgeDomain] = useState<UiDomain | null>(null);
+  const [badgeDetail, setBadgeDetail] = useState<UiBadgeDetail | null>(null);
+
+  const handleOpenBadge = async (d: UiDomain) => {
+    setBadgeDomain(d);
+    try {
+      const detail = await api.getBadge(d.id);
+      setBadgeDetail(detail);
+    } catch (err: any) {
+      console.error("Failed to load badge details:", err);
+    }
+  };
 
   const updateFilter = (type: "app" | "result" | "date", val: string) => {
     const nextApp = type === "app" ? val : appFilter;
@@ -1910,6 +1925,17 @@ export function LoggedInApp({
                               </span>
                             </div>
                             <div className="app-card-btn-wrap" onClick={(e) => e.stopPropagation()}>
+                              {d.status === "verified" && (
+                                <button
+                                  type="button"
+                                  className="button secondary badge-button"
+                                  onClick={() => handleOpenBadge(d)}
+                                  title="Configure and preview Scanned by LeakLens badge"
+                                  style={{ marginRight: "0.5rem" }}
+                                >
+                                  Badge
+                                </button>
+                              )}
                               {isVerifiedActive ? (
                                 <button
                                   className="button rescan-button"
@@ -2170,6 +2196,24 @@ export function LoggedInApp({
             </div>
           </div>
         </div>
+      )}
+
+      {badgeDomain && badgeDetail && (
+        <BadgePanel
+          domainId={badgeDomain.id}
+          hostname={badgeDomain.hostname}
+          badgeDetail={badgeDetail}
+          onUpdateBadgeDetail={setBadgeDetail}
+          onRenewBadge={() => handleRescanApp(badgeDomain)}
+          isScanRunning={Boolean(
+            scans.some((s) => s.hostname === badgeDomain.hostname && s.status === "running") || rescanLoading[badgeDomain.id]
+          )}
+          rateLimitError={rateLimitErrors[badgeDomain.id]}
+          onClose={() => {
+            setBadgeDomain(null);
+            setBadgeDetail(null);
+          }}
+        />
       )}
     </div>
   );
