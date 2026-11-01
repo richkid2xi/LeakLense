@@ -4,9 +4,6 @@ import { NodeNetwork } from "./components/common/NodeNetwork";
 import { MarketingView } from "./views/MarketingView";
 import { AuthMode, AuthScreen } from "./views/AuthScreen";
 import { LoggedInApp } from "./views/LoggedInApp";
-import { VerifyView } from "./views/VerifyView";
-import { BadgeTermsView } from "./views/BadgeTermsView";
-import { AboutScannerView } from "./views/AboutScannerView";
 import { supabase } from "./lib/supabase";
 
 export { VerificationModal } from "./components/modals/VerificationModal";
@@ -122,54 +119,111 @@ export default function App() {
     <>
       <NodeNetwork />
       {view === "verify" && (
-        <VerifyView
-          initialId={verifyId}
-          onGoHome={() => {
-            window.history.pushState({}, "", "/");
-            setView(isLoggedIn ? "app" : "marketing");
-          }}
-          onScanApp={() => {
-            window.history.pushState({}, "", "/");
-            setView(isLoggedIn ? "app" : "marketing");
+        <MarketingView
+          isLoggedIn={isLoggedIn}
+          user={user}
+          initialVerifyOpen={true}
+          initialVerifyQuery={verifyId}
+          onGoToApp={() => {
+            setView("app");
             window.scrollTo(0, 0);
           }}
-          onViewTerms={() => {
-            window.history.pushState({}, "", "/terms/badge");
+          onLogin={() => {
+            setAuthMode("login");
+            setView("auth");
+            window.scrollTo(0, 0);
+          }}
+          onEnter={(url) => {
+            setInitialUrl(url);
+            if (isLoggedIn) {
+              setView("app");
+            } else {
+              setAuthMode("signup");
+              setView("auth");
+            }
+            window.scrollTo(0, 0);
+          }}
+          onVerifyBadge={(idOrDomain) => {
+            setVerifyId(idOrDomain || "");
+            setView("verify");
+          }}
+          onViewBadgeTerms={() => {
             setView("badge_terms");
           }}
-          onViewCoverage={() => {
-            window.history.pushState({}, "", "/#coverage");
-            setView("marketing");
+          onViewAboutScanner={() => {
+            setView("about_scanner");
           }}
         />
       )}
       {view === "badge_terms" && (
-        <BadgeTermsView
-          onGoHome={() => {
-            window.history.pushState({}, "", "/");
-            setView(isLoggedIn ? "app" : "marketing");
-          }}
-          onScanApp={() => {
-            window.history.pushState({}, "", "/");
-            setView(isLoggedIn ? "app" : "marketing");
+        <MarketingView
+          isLoggedIn={isLoggedIn}
+          user={user}
+          initialLegalDoc="badge_terms"
+          onGoToApp={() => {
+            setView("app");
             window.scrollTo(0, 0);
+          }}
+          onLogin={() => {
+            setAuthMode("login");
+            setView("auth");
+            window.scrollTo(0, 0);
+          }}
+          onEnter={(url) => {
+            setInitialUrl(url);
+            if (isLoggedIn) {
+              setView("app");
+            } else {
+              setAuthMode("signup");
+              setView("auth");
+            }
+            window.scrollTo(0, 0);
+          }}
+          onVerifyBadge={(idOrDomain) => {
+            setVerifyId(idOrDomain || "");
+            setView("verify");
+          }}
+          onViewBadgeTerms={() => {
+            setView("badge_terms");
+          }}
+          onViewAboutScanner={() => {
+            setView("about_scanner");
           }}
         />
       )}
       {view === "about_scanner" && (
-        <AboutScannerView
-          onGoHome={() => {
-            window.history.pushState({}, "", "/");
-            setView(isLoggedIn ? "app" : "marketing");
-          }}
-          onScanApp={() => {
-            window.history.pushState({}, "", "/");
-            setView(isLoggedIn ? "app" : "marketing");
+        <MarketingView
+          isLoggedIn={isLoggedIn}
+          user={user}
+          initialLegalDoc="scanner_info"
+          onGoToApp={() => {
+            setView("app");
             window.scrollTo(0, 0);
           }}
-          onViewCoverage={() => {
-            window.history.pushState({}, "", "/#coverage");
-            setView("marketing");
+          onLogin={() => {
+            setAuthMode("login");
+            setView("auth");
+            window.scrollTo(0, 0);
+          }}
+          onEnter={(url) => {
+            setInitialUrl(url);
+            if (isLoggedIn) {
+              setView("app");
+            } else {
+              setAuthMode("signup");
+              setView("auth");
+            }
+            window.scrollTo(0, 0);
+          }}
+          onVerifyBadge={(idOrDomain) => {
+            setVerifyId(idOrDomain || "");
+            setView("verify");
+          }}
+          onViewBadgeTerms={() => {
+            setView("badge_terms");
+          }}
+          onViewAboutScanner={() => {
+            setView("about_scanner");
           }}
         />
       )}
@@ -202,6 +256,8 @@ export default function App() {
         <MarketingView
           isLoggedIn={isLoggedIn}
           user={user}
+          initialVerifyOpen={Boolean(verifyId)}
+          initialVerifyQuery={verifyId}
           onGoToApp={() => {
             setView("app");
             window.scrollTo(0, 0);
@@ -222,22 +278,10 @@ export default function App() {
             window.scrollTo(0, 0);
           }}
           onVerifyBadge={(idOrDomain) => {
-            const targetUrl = idOrDomain ? `/verify/${encodeURIComponent(idOrDomain)}` : "/verify";
-            window.history.pushState({}, "", targetUrl);
             setVerifyId(idOrDomain || "");
-            setView("verify");
-            window.scrollTo(0, 0);
           }}
-          onViewBadgeTerms={() => {
-            window.history.pushState({}, "", "/terms/badge");
-            setView("badge_terms");
-            window.scrollTo(0, 0);
-          }}
-          onViewAboutScanner={() => {
-            window.history.pushState({}, "", "/about-scanner");
-            setView("about_scanner");
-            window.scrollTo(0, 0);
-          }}
+          onViewBadgeTerms={() => {}}
+          onViewAboutScanner={() => {}}
         />
       )}
     </>

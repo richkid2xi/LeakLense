@@ -74,20 +74,20 @@ export function StepCard({
           {step.stepIndex < HOW_IT_WORKS_STEPS.length - 1 ? (
             <button
               type="button"
-              className="button primary step-card-next-btn"
+              className="button step-card-next-btn"
               onClick={onNext}
               aria-label={`Continue to step ${step.stepIndex + 2}: ${HOW_IT_WORKS_STEPS[step.stepIndex + 1]?.title}`}
             >
-              Next <Arrow />
+              <span>Next</span> <Arrow />
             </button>
           ) : (
             <button
               type="button"
-              className="button primary step-card-next-btn"
+              className="button step-card-next-btn"
               onClick={onScanApp}
               aria-label="Scan your app - scroll to start scan form"
             >
-              Scan your app <Arrow />
+              <span>Scan your app</span> <Arrow />
             </button>
           )}
         </div>

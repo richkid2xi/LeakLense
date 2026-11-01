@@ -11,6 +11,7 @@ import { StepsSection } from "../components/marketing/StepsSection";
 import { UrlForm } from "../components/marketing/UrlForm";
 import { BadgeShowcase } from "../components/marketing/BadgeShowcase";
 import { LegalDocument, LegalModal } from "../components/modals/LegalModal";
+import { BadgeVerifyModal } from "../components/modals/BadgeVerifyModal";
 import { getPublicStats } from "../lib/api";
 
 export function MarketingView({
@@ -22,6 +23,9 @@ export function MarketingView({
   onVerifyBadge,
   onViewBadgeTerms,
   onViewAboutScanner,
+  initialVerifyOpen = false,
+  initialVerifyQuery = "",
+  initialLegalDoc = null,
 }: {
   onEnter: (url: string) => void;
   onLogin: () => void;
@@ -31,13 +35,56 @@ export function MarketingView({
   onVerifyBadge?: (idOrDomain?: string) => void;
   onViewBadgeTerms?: () => void;
   onViewAboutScanner?: () => void;
+  initialVerifyOpen?: boolean;
+  initialVerifyQuery?: string;
+  initialLegalDoc?: LegalDocument | null;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [copied, setCopied] = useState(false);
   const [navScrolled, setNavScrolled] = useState(false);
-  const [legalDocument, setLegalDocument] = useState<LegalDocument | null>(null);
+  const [verifyModalOpen, setVerifyModalOpen] = useState(initialVerifyOpen);
+  const [verifyModalQuery, setVerifyModalQuery] = useState(initialVerifyQuery);
+  const [legalDocument, setLegalDocument] = useState<LegalDocument | null>(initialLegalDoc);
   const [userCount, setUserCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (initialVerifyOpen) {
+      setVerifyModalOpen(true);
+      setVerifyModalQuery(initialVerifyQuery || "");
+    }
+  }, [initialVerifyOpen, initialVerifyQuery]);
+
+  useEffect(() => {
+    if (initialLegalDoc) {
+      setLegalDocument(initialLegalDoc);
+    }
+  }, [initialLegalDoc]);
+
+  const handleOpenVerifyModal = (query?: string) => {
+    setVerifyModalQuery(query || "");
+    setVerifyModalOpen(true);
+    onVerifyBadge?.(query);
+  };
+
+  const handleCloseVerifyModal = () => {
+    setVerifyModalOpen(false);
+    setVerifyModalQuery("");
+    if (window.location.pathname.startsWith("/verify")) {
+      window.history.pushState({}, "", "/");
+    }
+  };
+
+  const handleCloseLegalModal = () => {
+    setLegalDocument(null);
+    if (
+      window.location.pathname.includes("/terms/badge") ||
+      window.location.pathname.includes("/about-scanner") ||
+      window.location.pathname.includes("/disclosure")
+    ) {
+      window.history.pushState({}, "", "/");
+    }
+  };
 
   const ownBadgePublicId = import.meta.env.VITE_OWN_BADGE_PUBLIC_ID;
 
@@ -411,8 +458,8 @@ export function MarketingView({
       {/* Badge Showcase (appears when enabled or in preview) */}
       {showBadgeSection && (
         <BadgeShowcase
-          onVerifyBadge={onVerifyBadge}
-          onViewDemo={() => onVerifyBadge?.("demo")}
+          onVerifyBadge={handleOpenVerifyModal}
+          onViewBadgeTerms={() => setLegalDocument("badge_terms")}
           onGoToApp={onGoToApp}
           isLoggedIn={isLoggedIn}
         />
@@ -484,13 +531,27 @@ export function MarketingView({
           </div>
           <div>
             <MicroLabel>VERIFY & TOOLS</MicroLabel>
-            <button type="button" className="footer-link-btn" onClick={() => onVerifyBadge?.()}>
+            <button type="button" className="footer-link-btn" onClick={() => handleOpenVerifyModal()}>
               Verify a badge
             </button>
-            <button type="button" className="footer-link-btn" onClick={onViewBadgeTerms}>
+            <button
+              type="button"
+              className="footer-link-btn"
+              onClick={() => {
+                setLegalDocument("badge_terms");
+                onViewBadgeTerms?.();
+              }}
+            >
               Badge terms
             </button>
-            <button type="button" className="footer-link-btn" onClick={onViewAboutScanner}>
+            <button
+              type="button"
+              className="footer-link-btn"
+              onClick={() => {
+                setLegalDocument("scanner_info");
+                onViewAboutScanner?.();
+              }}
+            >
               Scanner info
             </button>
             <button type="button" className="footer-link-btn" onClick={() => setLegalDocument("disclosure")}>
@@ -516,7 +577,20 @@ export function MarketingView({
         </div>
       </footer>
       <Companion message={botMessage} />
-      {legalDocument && <LegalModal document={legalDocument} onClose={() => setLegalDocument(null)} />}
+      <BadgeVerifyModal
+        isOpen={verifyModalOpen}
+        initialQuery={verifyModalQuery}
+        onClose={handleCloseVerifyModal}
+        onStartScan={() => {
+          const el = document.getElementById("top");
+          el?.scrollIntoView({ behavior: "smooth" });
+        }}
+        onViewBadgeTerms={() => {
+          setVerifyModalOpen(false);
+          setLegalDocument("badge_terms");
+        }}
+      />
+      {legalDocument && <LegalModal document={legalDocument} onClose={handleCloseLegalModal} />}
     </main>
   );
 }

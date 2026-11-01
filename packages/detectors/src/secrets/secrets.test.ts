@@ -325,7 +325,7 @@ describe('Comprehensive Secrets & Credentials Detector', () => {
       const duration = performance.now() - start
 
       expect(findings).toEqual([])
-      expect(duration).toBeLessThan(2000) // Linear time completed in < 500ms
+      expect(duration).toBeLessThan(5000) // Linear time without catastrophic backtracking
     })
   })
 

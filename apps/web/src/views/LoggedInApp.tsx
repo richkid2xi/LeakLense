@@ -121,11 +121,48 @@ export function LoggedInApp({
 
   const handleOpenBadge = async (d: UiDomain) => {
     setBadgeDomain(d);
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://leaklens.com";
+
     try {
       const detail = await api.getBadge(d.id);
       setBadgeDetail(detail);
+
+      let pubId = detail?.badge?.publicId;
+      if (detail?.hasCompletedScan && !detail.badge?.enabled) {
+        try {
+          const res = await api.enableBadge(d.id);
+          pubId = res.badge?.publicId || pubId;
+          setBadgeDetail({
+            ...detail,
+            badge: { ...detail.badge, enabled: true, publicId: pubId },
+          });
+        } catch {
+          // Continue with existing pubId
+        }
+      }
+
+      const targetId = pubId || d.hostname;
+      const badgeUrl = `${baseUrl}/badge/${targetId}.svg`;
+      const verifyUrl = `${baseUrl}/verify/${targetId}`;
+      const embedSnippet = `<a href="${verifyUrl}" target="_blank" rel="noopener noreferrer"><img src="${badgeUrl}" alt="Scanned by LeakLens"></a>`;
+
+      await navigator.clipboard.writeText(embedSnippet);
+      showToast(
+        "Badge embed link copied to clipboard! Your badge dynamically reflects the results of your most recent scan.",
+        "success"
+      );
     } catch (err: any) {
       console.error("Failed to load badge details:", err);
+      const fallbackEmbed = `<a href="${baseUrl}/verify/${encodeURIComponent(d.hostname)}" target="_blank" rel="noopener noreferrer"><img src="${baseUrl}/badge/${encodeURIComponent(d.hostname)}.svg" alt="Scanned by LeakLens"></a>`;
+      try {
+        await navigator.clipboard.writeText(fallbackEmbed);
+        showToast(
+          "Badge embed link copied to clipboard! Your badge dynamically reflects the results of your most recent scan.",
+          "success"
+        );
+      } catch {
+        showToast("Could not copy badge link. Please check clipboard permissions.", "error");
+      }
     }
   };
 
@@ -2198,7 +2235,7 @@ export function LoggedInApp({
         </div>
       )}
 
-      {badgeDomain && badgeDetail && (
+      {badgeDomain && (
         <BadgePanel
           domainId={badgeDomain.id}
           hostname={badgeDomain.hostname}

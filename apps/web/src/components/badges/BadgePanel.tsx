@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Arrow, MaterialIcon } from "../common/MaterialIcon";
 import { MicroLabel } from "../common/MicroLabel";
 import { CustomDropdown } from "../common/CustomDropdown";
@@ -17,15 +17,22 @@ export function BadgePanel({
 }: {
   domainId: string;
   hostname: string;
-  badgeDetail: UiBadgeDetail;
+  badgeDetail: UiBadgeDetail | null;
   onUpdateBadgeDetail: (updated: UiBadgeDetail) => void;
   onRenewBadge: () => void;
   isScanRunning: boolean;
   rateLimitError?: string;
   onClose: () => void;
 }) {
-  const [style, setStyle] = useState<"light" | "dark" | "compact">(badgeDetail.badge.style);
-  const [displayMode, setDisplayMode] = useState<"neutral" | "clean_when_true">(badgeDetail.badge.displayMode);
+  const [style, setStyle] = useState<"light" | "dark" | "compact">(badgeDetail?.badge?.style || "light");
+  const [displayMode, setDisplayMode] = useState<"neutral" | "clean_when_true">(badgeDetail?.badge?.displayMode || "neutral");
+
+  useEffect(() => {
+    if (badgeDetail) {
+      setStyle(badgeDetail.badge.style);
+      setDisplayMode(badgeDetail.badge.displayMode);
+    }
+  }, [badgeDetail]);
   const [showConfirmEnable, setShowConfirmEnable] = useState(false);
   const [showConfirmRotate, setShowConfirmRotate] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -43,7 +50,7 @@ export function BadgePanel({
   };
 
   const handleToggleEnable = async () => {
-    if (!badgeDetail.hasCompletedScan) return;
+    if (!badgeDetail || !badgeDetail.hasCompletedScan) return;
 
     if (!badgeDetail.badge.enabled) {
       setShowConfirmEnable(true);
@@ -71,6 +78,7 @@ export function BadgePanel({
   };
 
   const confirmEnable = async () => {
+    if (!badgeDetail) return;
     setShowConfirmEnable(false);
     setLoading(true);
     setActionMessage(null);
@@ -92,6 +100,7 @@ export function BadgePanel({
   };
 
   const handleStyleChange = async (newStyle: "light" | "dark" | "compact") => {
+    if (!badgeDetail) return;
     setStyle(newStyle);
     try {
       await api.updateBadge(domainId, { style: newStyle });
@@ -106,6 +115,7 @@ export function BadgePanel({
   };
 
   const handleDisplayModeChange = async (newMode: "neutral" | "clean_when_true") => {
+    if (!badgeDetail) return;
     setDisplayMode(newMode);
     try {
       await api.updateBadge(domainId, { displayMode: newMode });
@@ -119,6 +129,7 @@ export function BadgePanel({
   };
 
   const handleRotate = async () => {
+    if (!badgeDetail) return;
     setShowConfirmRotate(false);
     setLoading(true);
     setActionMessage(null);
@@ -138,6 +149,26 @@ export function BadgePanel({
       setLoading(false);
     }
   };
+
+  if (!badgeDetail) {
+    return (
+      <div className="modal-backdrop" role="dialog" aria-modal="true" onMouseDown={onClose}>
+        <div className="modal badge-modal" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="modal-top">
+            <MicroLabel>VERIFIED APPS / {hostname.toUpperCase()} / BADGE</MicroLabel>
+            <button className="icon-button" onClick={onClose} aria-label="Close badge panel">
+              <MaterialIcon>close</MaterialIcon>
+            </button>
+          </div>
+          <div style={{ padding: "48px 24px", textAlign: "center" }}>
+            <p style={{ color: "var(--muted)", font: "500 13px 'JetBrains Mono', monospace" }}>
+              Loading badge configuration...
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://leaklens.com";
   const badgeUrl = `${baseUrl}/badge/${badgeDetail.badge.publicId}.svg`;
