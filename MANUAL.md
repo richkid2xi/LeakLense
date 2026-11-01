@@ -186,19 +186,23 @@ User Requests Scan
 3. **Expired**: Displays *"Scan expired"*. Automatically triggers if 30 days elapse without a completed rescan.
 4. **Invalid**: Displays *"Badge not valid"*. Emitted when a badge ID is disabled, rotated, or unverified.
 
-### Real-Time Verification Modal
+### Real-Time Verification Modal & Mechanics
 - Accessible via the **Verify a badge** button across the marketing view, footer, and badge showcase.
 - Features a debounced (280ms) real-time query handler:
   - Entering a domain, URL, or badge ID immediately queries `GET /api/public/badges/lookup`.
   - Typing `demo` instantly triggers the sample verification preview.
 - Displays live SVG preview, last scanned date, verification scope, and honest explanatory notes without page navigation.
+- **Authoritative Internal Lookup vs. External Scraping**:
+  - **Does a site owner need to embed the badge on their site for verification to work? No.**
+  - Verification queries the LeakLens database directly (`prisma.domain` & `prisma.badge`). It checks verified ownership and latest scan timestamps.
+  - LeakLens **never crawls, visits, or scrapes the user's live website** during verification lookup. This completely prevents SSRF vulnerabilities, eliminates crawler latency/timeouts, works even when sites have strict Content Security Policies that block third-party images, and allows clients/auditors to verify any site simply by entering its domain.
 
-### Dashboard One-Click Embed Copy
+### Dashboard One-Click Embed Copy & Configuration Panel
 - In the verified apps table (`apps/web`), clicking the **Badge** button:
   1. Copies the HTML embed snippet directly to clipboard.
   2. Fires a toast notification:
      > *"Badge embed link copied to clipboard! Your badge dynamically reflects the results of your most recent scan."*
-  3. Opens the `BadgePanel` configuration drawer to adjust style (Light / Dark / Compact) or trigger a renewal scan.
+  3. Opens the `BadgePanel` configuration drawer with an instant client-side SVG preview (`generateBadgeSvg`), style selector (Light, Dark, Compact), display mode toggle, and renewal trigger. If backend connectivity is interrupted, the panel falls back gracefully and never hangs indefinitely.
 
 ---
 
@@ -333,3 +337,4 @@ All release branches are maintained in complete synchronization with `master`:
 | `fix/responsive-shell` | Viewport responsive fixes and layout | `origin/fix/responsive-shell` |
 | `fix/scan-results-and-dashboard` | Instant scan execution and drawer loaders | `origin/fix/scan-results-and-dashboard` |
 | `docs/readme-accuracy` | Verifiable documentation and honest copy | `origin/docs/readme-accuracy` |
+

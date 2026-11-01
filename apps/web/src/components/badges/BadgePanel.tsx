@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Arrow, MaterialIcon } from "../common/MaterialIcon";
 import { MicroLabel } from "../common/MicroLabel";
 import { CustomDropdown } from "../common/CustomDropdown";
+import { generateBadgeSvg } from "@leaklens/shared";
 import * as api from "../../lib/api";
 import type { UiBadgeDetail } from "../../lib/api";
 
@@ -33,6 +34,16 @@ export function BadgePanel({
       setDisplayMode(badgeDetail.badge.displayMode);
     }
   }, [badgeDetail]);
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (!badgeDetail) {
+      const timer = setTimeout(() => setLoadTimedOut(true), 3000);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [badgeDetail]);
+
   const [showConfirmEnable, setShowConfirmEnable] = useState(false);
   const [showConfirmRotate, setShowConfirmRotate] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -161,9 +172,23 @@ export function BadgePanel({
             </button>
           </div>
           <div style={{ padding: "48px 24px", textAlign: "center" }}>
-            <p style={{ color: "var(--muted)", font: "500 13px 'JetBrains Mono', monospace" }}>
-              Loading badge configuration...
-            </p>
+            {loadTimedOut ? (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
+                <p style={{ color: "var(--foreground)", font: "600 14px 'JetBrains Mono', monospace" }}>
+                  Unable to reach badge service
+                </p>
+                <p style={{ color: "var(--muted)", font: "400 13px 'JetBrains Mono', monospace", maxWidth: "360px" }}>
+                  The embed snippet for {hostname} was already copied to your clipboard.
+                </p>
+                <button type="button" className="button secondary small" onClick={onClose} style={{ marginTop: "8px" }}>
+                  Close panel
+                </button>
+              </div>
+            ) : (
+              <p style={{ color: "var(--muted)", font: "500 13px 'JetBrains Mono', monospace" }}>
+                Loading badge configuration...
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -242,15 +267,20 @@ export function BadgePanel({
             <MicroLabel>LIVE PREVIEW ({style.toUpperCase()})</MicroLabel>
             <span className="badge-status-pill">{badgeDetail.currentState.state}</span>
           </div>
-          <div className={`badge-preview-canvas canvas-${style}`}>
-            <img
-              src={`${badgeUrl}?style=${style}&t=${Date.now()}`}
-              alt="Scanned by LeakLens preview"
-              width={currentDims.width}
-              height={currentDims.height}
-              className="badge-live-img"
-            />
-          </div>
+          <div
+            className={`badge-preview-canvas canvas-${style}`}
+            dangerouslySetInnerHTML={{
+              __html: generateBadgeSvg(
+                !badgeDetail.badge.enabled
+                  ? "invalid"
+                  : displayMode === "neutral"
+                  ? "neutral"
+                  : badgeDetail.currentState.state,
+                style,
+                badgeDetail.currentState.lastScanDate
+              ),
+            }}
+          />
         </div>
 
         {/* Configuration Controls */}
