@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach } from "vitest";
 import {
   isBlockedAddress,
   normaliseTarget,
   UnsafeTargetError,
   classifyDerivedHost,
   assertAllowedDerivedTarget,
+  isTestHarnessOverrideActive,
+  assertPublicHostname,
 } from "./network";
 
 describe("normaliseTarget", () => {
@@ -165,5 +167,51 @@ describe("assertAllowedDerivedTarget", () => {
     await expect(
       assertAllowedDerivedTarget("https://refawcgbpqfbeabvynzc.supabase.co", "firebase")
     ).rejects.toThrow(UnsafeTargetError);
+  });
+});
+
+describe("Test-only Harness Override Invariance & Safety", () => {
+  const origNodeEnv = process.env.NODE_ENV;
+  const origHarnessFlag = process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS;
+
+  afterEach(() => {
+    process.env.NODE_ENV = origNodeEnv;
+    if (origHarnessFlag !== undefined) {
+      process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS = origHarnessFlag;
+    } else {
+      delete process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS;
+    }
+  });
+
+  it("proves override is strictly INERT in production even if test flag is set", async () => {
+    process.env.NODE_ENV = "production";
+    process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS = "true";
+
+    expect(isTestHarnessOverrideActive()).toBe(false);
+    expect(() => normaliseTarget("http://localhost:3000")).toThrow(UnsafeTargetError);
+    expect(() => normaliseTarget("http://127.0.0.1:8080")).toThrow(UnsafeTargetError);
+    expect(isBlockedAddress("127.0.0.1")).toBe(true);
+    await expect(assertPublicHostname("localhost")).rejects.toThrow(UnsafeTargetError);
+  });
+
+  it("proves override is INERT when NODE_ENV is test but explicit flag is omitted", async () => {
+    process.env.NODE_ENV = "test";
+    delete process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS;
+
+    expect(isTestHarnessOverrideActive()).toBe(false);
+    expect(() => normaliseTarget("http://localhost:3000")).toThrow(UnsafeTargetError);
+    expect(isBlockedAddress("127.0.0.1")).toBe(true);
+    await expect(assertPublicHostname("localhost")).rejects.toThrow(UnsafeTargetError);
+  });
+
+  it("permits local harness resolution only when BOTH NODE_ENV=test and explicit flag are set", async () => {
+    process.env.NODE_ENV = "test";
+    process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS = "true";
+
+    expect(isTestHarnessOverrideActive()).toBe(true);
+    expect(normaliseTarget("http://localhost:3000").toString()).toBe("http://localhost:3000/");
+    expect(isBlockedAddress("127.0.0.1")).toBe(false);
+    const resolved = await assertPublicHostname("localhost");
+    expect(resolved).toEqual([{ address: "127.0.0.1", family: 4 }]);
   });
 });

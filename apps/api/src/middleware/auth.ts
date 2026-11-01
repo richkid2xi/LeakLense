@@ -52,13 +52,17 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     }
   }
 
-  // 2. Reject unauthenticated requests in production
-  if (!resolvedUser && process.env.NODE_ENV === "production") {
+  // 2. Reject unauthenticated requests in production or when no test/dev credentials are provided
+  if (
+    !resolvedUser &&
+    (process.env.NODE_ENV === "production" ||
+      (!req.headers["x-test-user-id"] && process.env.NODE_ENV !== "development"))
+  ) {
     res.status(401).json({ error: "Authentication required" });
     return;
   }
 
-  // 3. Fallback to mock session for development/testing if no valid token
+  // 3. Fallback to mock session for development/testing if test user provided or in development mode
   if (!resolvedUser) {
     const mockUserId = (req.headers["x-test-user-id"] as string) || "00000000-0000-0000-0000-000000000001";
     const mockEmailVerified = req.headers["x-test-email-verified"] !== "false";

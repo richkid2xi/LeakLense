@@ -60,7 +60,8 @@ export const corsDetector: Detector = {
       return {
         checkId: corsDetector.id,
         title: corsDetector.title,
-        status: 'passed',
+        status: 'could_not_test',
+        reason: 'CORS preflight request could not be completed or response headers were unavailable',
         findings: [],
       }
     }
@@ -71,6 +72,10 @@ export const corsDetector: Detector = {
       checkId: corsDetector.id,
       title: corsDetector.title,
       status: findings.length > 0 ? 'issue_found' : 'passed',
+      reason:
+        findings.length > 0
+          ? 'Overly permissive CORS policy allows credentialed access with wildcard origin'
+          : 'No permissive credentialed CORS wildcard detected',
       findings,
     }
   },
