@@ -218,3 +218,78 @@ export async function assertAllowedUrl(
   const resolvedAddresses = await assertPublicHostname(url.hostname);
   return { url, resolvedAddresses };
 }
+
+export type DerivedProvider = "supabase" | "firebase" | "storage";
+
+export interface DerivedTargetClassification {
+  allowed: boolean;
+  provider?: DerivedProvider;
+  reason?: string;
+}
+
+const SUPABASE_DERIVED_PATTERN = /^[a-z0-9_-]+\.supabase\.co$/i;
+const FIREBASE_RTDB_PATTERN = /^[a-z0-9_-]+\.(?:firebaseio\.com|firebasedatabase\.app)$/i;
+const FIRESTORE_PATTERN = /^firestore\.googleapis\.com$/i;
+const FIREBASE_STORAGE_PATTERN = /^firebasestorage\.googleapis\.com$/i;
+const GCS_PATTERN = /^(?:storage\.googleapis\.com|[a-z0-9_.-]+\.storage\.googleapis\.com)$/i;
+const S3_PATTERN = /^(?:s3(?:\.[a-z0-9-]+)?\.amazonaws\.com|[a-z0-9.-]+\.s3(?:\.[a-z0-9-]+)?\.amazonaws\.com)$/i;
+
+/**
+ * Classifies a derived target hostname against strict, provider-specific patterns.
+ * Rejects all lookalikes (e.g., supabase.co.evil.test or fake-s3.amazonaws.com.attacker.com).
+ */
+export function classifyDerivedHost(hostname: string): DerivedTargetClassification {
+  const normalized = hostname.toLowerCase().trim().replace(/\.$/, "");
+
+  if (!normalized || BLOCKED_HOSTS.has(normalized)) {
+    return { allowed: false, reason: "Hostname is restricted or empty." };
+  }
+
+  if (SUPABASE_DERIVED_PATTERN.test(normalized)) {
+    return { allowed: true, provider: "supabase" };
+  }
+
+  if (
+    FIREBASE_RTDB_PATTERN.test(normalized) ||
+    FIRESTORE_PATTERN.test(normalized) ||
+    FIREBASE_STORAGE_PATTERN.test(normalized)
+  ) {
+    return { allowed: true, provider: "firebase" };
+  }
+
+  if (GCS_PATTERN.test(normalized) || S3_PATTERN.test(normalized)) {
+    return { allowed: true, provider: "storage" };
+  }
+
+  return {
+    allowed: false,
+    reason: `Hostname '${normalized}' does not match any authorized derived target provider pattern.`,
+  };
+}
+
+/**
+ * Asserts that a candidate derived target matches an authorized provider pattern
+ * and resolves to publicly routable IP addresses (SSRF guard).
+ */
+export async function assertAllowedDerivedTarget(
+  input: string,
+  expectedProvider?: DerivedProvider
+): Promise<{ url: URL; resolvedAddresses: ResolvedAddress[]; provider: DerivedProvider }> {
+  const url = normaliseTarget(input);
+  const classification = classifyDerivedHost(url.hostname);
+
+  if (!classification.allowed || !classification.provider) {
+    throw new UnsafeTargetError(
+      classification.reason || `Target hostname '${url.hostname}' is not a permitted derived target.`
+    );
+  }
+
+  if (expectedProvider && classification.provider !== expectedProvider) {
+    throw new UnsafeTargetError(
+      `Derived target '${url.hostname}' belongs to provider '${classification.provider}', expected '${expectedProvider}'.`
+    );
+  }
+
+  const resolvedAddresses = await assertPublicHostname(url.hostname);
+  return { url, resolvedAddresses, provider: classification.provider };
+}

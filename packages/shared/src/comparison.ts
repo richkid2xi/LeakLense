@@ -33,6 +33,15 @@ export function mapFindingTypeToCheckId(findingType: string): string {
   if (t.startsWith('LL-SECRET') || t.startsWith('LL-KEY')) {
     return 'LL-CHECK-KEYS'
   }
+  if (t.startsWith('LL-CHECK-SUPA') || t.startsWith('LL-SUPA')) {
+    return 'LL-CHECK-SUPA-ANON'
+  }
+  if (t.startsWith('LL-CHECK-FIRE') || t.startsWith('LL-FIRE')) {
+    return 'LL-CHECK-FIREBASE'
+  }
+  if (t.startsWith('LL-CHECK-STOR') || t.startsWith('LL-STOR') || t.includes('BUCKET')) {
+    return 'LL-CHECK-STORAGE'
+  }
   if (t.startsWith('LL-FILE-ENV') || t.includes('ENV')) {
     return 'LL-CHECK-ENV'
   }
@@ -50,9 +59,6 @@ export function mapFindingTypeToCheckId(findingType: string): string {
   }
   if (t.startsWith('LL-PORTAL-ADMIN') || t.includes('ADMIN')) {
     return 'LL-CHECK-ADMIN'
-  }
-  if (t.startsWith('LL-STORAGE') || t.includes('BUCKET')) {
-    return 'LL-CHECK-BUCKETS'
   }
   if (t.startsWith('LL-AI-CLIENT') || t.includes('AI')) {
     return 'LL-CHECK-AI-CLIENT'
@@ -117,6 +123,8 @@ export function compareScans(
       afterCheckMap.set(id, c)
       if (id === 'LL-CHECK-KEYS') afterCheckMap.set('LL-CHECK-SECRETS', c)
       if (id === 'LL-CHECK-SECRETS') afterCheckMap.set('LL-CHECK-KEYS', c)
+      if (id === 'LL-CHECK-SUPA-ANON') afterCheckMap.set('LL-CHECK-SUPABASE', c)
+      if (id === 'LL-CHECK-STORAGE') afterCheckMap.set('LL-CHECK-BUCKETS', c)
     }
   }
 

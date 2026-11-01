@@ -48,6 +48,36 @@ describe('secrets detector', () => {
     expect(
       scanBodyForSecrets(`const supaAnon = "${supabaseAnonJwt}";`, '/assets/app.js'),
     ).toEqual([])
+
+    // 4. Supabase modern publishable key format
+    const supabasePublishable = 'sbp_1234567890abcdefghijklmnopqrstuv'
+    expect(isKnownPublicKey(supabasePublishable)).toBe(true)
+    expect(
+      scanBodyForSecrets(`const pubKey = "${supabasePublishable}";`, '/assets/app.js'),
+    ).toEqual([])
+  })
+
+  it('detects Supabase service_role JWT as a Critical secret finding', () => {
+    const serviceRolePayload = Buffer.from(
+      JSON.stringify({ role: 'service_role', iss: 'supabase' }),
+    ).toString('base64url')
+    const serviceRoleJwt = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${serviceRolePayload}.signatureSecret12345`
+
+    expect(isKnownPublicKey(serviceRoleJwt)).toBe(false)
+    const findings = scanBodyForSecrets(`const adminKey = "${serviceRoleJwt}";`, '/assets/admin.js')
+    expect(findings.length).toBe(1)
+    expect(findings[0]?.type).toBe('LL-SECRET-SUPABASE-SERVICE-ROLE')
+    expect(findings[0]?.severity).toBe('critical')
+    expect(findings[0]?.maskedEvidence.maskedValue).not.toContain(serviceRoleJwt)
+  })
+
+  it('detects Supabase modern secret key format as Critical secret finding', () => {
+    const modernSecret = 'sbs_abcdefghijklmnopqrstuvwxyz123456'
+    expect(isKnownPublicKey(modernSecret)).toBe(false)
+    const findings = scanBodyForSecrets(`const secret = "${modernSecret}";`, '/assets/admin.js')
+    expect(findings.length).toBe(1)
+    expect(findings[0]?.type).toBe('LL-SECRET-SUPABASE-SECRET')
+    expect(findings[0]?.severity).toBe('critical')
   })
 
   it('detects GitHub, AWS, and private keys correctly', () => {

@@ -38,11 +38,6 @@ export const PLANNED_CHECKS = [
     category: "Database",
   },
   {
-    id: "LL-CHECK-SUPA-RLS",
-    title: "Missing row-level security on Supabase tables",
-    category: "Database",
-  },
-  {
     id: "LL-CHECK-STORAGE",
     title: "Public storage buckets",
     category: "Storage",

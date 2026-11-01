@@ -9,12 +9,22 @@ import {
 import { detectTechnologies } from './technology'
 import { discoverPublicAssets, discoverSourceMap } from './discovery'
 
-describe('detector registry & coverage honesty (Amendment g)', () => {
-  it('registers all 9 planned checks (including split env, git, and sourcemaps)', () => {
-    expect(ALL_DETECTORS.length).toBe(9)
+describe('detector registry & coverage honesty (Amendment g & BaaS Merged)', () => {
+  it('registers all 8 active checks (with Supabase tables and RLS merged into LL-CHECK-SUPA-ANON)', () => {
+    expect(ALL_DETECTORS.length).toBe(8)
+    expect(ALL_DETECTORS.map(d => d.id)).toEqual([
+      'LL-CHECK-KEYS',
+      'LL-CHECK-ENV',
+      'LL-CHECK-GIT',
+      'LL-CHECK-SOURCEMAPS',
+      'LL-CHECK-CORS',
+      'LL-CHECK-SUPA-ANON',
+      'LL-CHECK-STORAGE',
+      'LL-CHECK-FIREBASE',
+    ])
   })
 
-  it('Supabase open tables reports could_not_test if Supabase detected, not_applicable if absent', async () => {
+  it('Supabase open tables reports could_not_test if Supabase detected without bundle config, not_applicable if absent', async () => {
     const contextWithSupa = {
       target: 'https://example.com',
       verifiedHostname: 'example.com',
@@ -26,14 +36,14 @@ describe('detector registry & coverage honesty (Amendment g)', () => {
     const supaResult = await supabaseAnonDetector.run(contextWithSupa)
     expect(supaResult.status).toBe('could_not_test')
     expect(supaResult.status).not.toBe('passed')
-    expect(supaResult.reason).toContain('not yet supported')
+    expect(supaResult.reason).toContain('could not be extracted')
 
     const contextWithoutSupa = { ...contextWithSupa, detectedTechnologies: [] }
     const noSupaResult = await supabaseAnonDetector.run(contextWithoutSupa)
     expect(noSupaResult.status).toBe('not_applicable')
   })
 
-  it('Supabase RLS reports could_not_test if Supabase detected, not_applicable if absent', async () => {
+  it('Supabase RLS is aliased to merged detector and honors could_not_test / not_applicable', async () => {
     const contextWithSupa = {
       target: 'https://example.com',
       verifiedHostname: 'example.com',
@@ -51,7 +61,7 @@ describe('detector registry & coverage honesty (Amendment g)', () => {
     expect(noRlsResult.status).toBe('not_applicable')
   })
 
-  it('Storage bucket detector reports could_not_test, never fake pass', async () => {
+  it('Storage bucket detector reports not_applicable when no buckets in assets, never fake pass', async () => {
     const res = await storageDetector.run({
       target: 'https://example.com',
       verifiedHostname: 'example.com',
@@ -59,11 +69,11 @@ describe('detector registry & coverage honesty (Amendment g)', () => {
       detectedTechnologies: [],
       fetchText: async () => ({ status: 200, headers: new Headers(), body: '', bytes: 0, url: '' }),
     })
-    expect(res.status).toBe('could_not_test')
+    expect(res.status).toBe('not_applicable')
     expect(res.status).not.toBe('passed')
   })
 
-  it('Firebase rules detector reports could_not_test if Firebase detected, not_applicable if absent', async () => {
+  it('Firebase rules detector reports could_not_test if Firebase detected without endpoints, not_applicable if absent', async () => {
     const contextWithFirebase = {
       target: 'https://example.com',
       verifiedHostname: 'example.com',

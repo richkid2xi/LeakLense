@@ -97,10 +97,9 @@ LeakLens categorizes checks into implemented detectors and planned extensions de
 | `LL-CHECK-GIT`        | Publicly reachable .git repository metadata      | Configuration | **Implemented**                                                       |
 | `LL-CHECK-SOURCEMAPS` | Public production source maps                    | Configuration | **Implemented**                                                       |
 | `LL-CHECK-CORS`       | Overly permissive CORS settings                  | Network       | **Implemented**                                                       |
-| `LL-CHECK-SUPA-ANON`  | Supabase tables readable without login           | Database      | **Not yet supported** (reports `could_not_test` if Supabase detected) |
-| `LL-CHECK-SUPA-RLS`   | Missing row-level security on Supabase tables    | Database      | **Not yet supported** (reports `could_not_test` if Supabase detected) |
-| `LL-CHECK-STORAGE`    | Public storage buckets                           | Storage       | **Not yet supported** (reports `could_not_test`)                      |
-| `LL-CHECK-FIREBASE`   | Open Firebase database rules                     | Database      | **Not yet supported** (reports `could_not_test` if Firebase detected) |
+| `LL-CHECK-SUPA-ANON`  | Supabase tables readable without login           | Database      | **Implemented**                                                       |
+| `LL-CHECK-STORAGE`    | Public storage buckets                           | Storage       | **Implemented**                                                       |
+| `LL-CHECK-FIREBASE`   | Open Firebase database rules                     | Database      | **Implemented**                                                       |
 
 ### Scanner Execution Pipeline
 

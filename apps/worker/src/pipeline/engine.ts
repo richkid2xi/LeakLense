@@ -10,7 +10,9 @@ import {
 import {
   isTruncatedOrTimeout,
   safeFetchText,
+  safeFetchDerivedTarget,
   type SafeResponse,
+  type DerivedFetchOptions,
 } from '@leaklens/security'
 import {
   ALL_DETECTORS,
@@ -27,9 +29,16 @@ export type FetchFunction = (
   init?: RequestInit,
 ) => Promise<SafeResponse>
 
+export type DerivedFetchFunction = (
+  url: string,
+  limits: ScanLimits,
+  options?: DerivedFetchOptions,
+) => Promise<SafeResponse>
+
 export interface RunScanOptions {
   customLimits?: Partial<ScanLimits>
   customFetcher?: FetchFunction
+  customDerivedFetcher?: DerivedFetchFunction
   onProgress?: (stage: string, stepIndex: number) => Promise<void> | void
 }
 
@@ -41,7 +50,7 @@ export interface RunScanOptions {
  * 2. Fetches root HTML using SSRF-hardened, pinned-IP HTTP client.
  * 3. Discovers scripts, preloads, and source maps referenced in the page.
  * 4. Passively detects frontend and backend frameworks and providers.
- * 5. Runs all modular detectors (secrets, CORS, sensitive files, honest Phase 1 stubs).
+ * 5. Runs all modular detectors (secrets, CORS, sensitive files, BaaS probes).
  * 6. Calculates exposure score and aggregates metrics.
  */
 export async function runScan(
@@ -51,6 +60,8 @@ export async function runScan(
 ): Promise<ScanEngineResult> {
   const limits: ScanLimits = { ...DEFAULT_SCAN_LIMITS, ...options.customLimits }
   const fetcher: FetchFunction = options.customFetcher ?? safeFetchText
+  const derivedFetcher: DerivedFetchFunction =
+    options.customDerivedFetcher ?? safeFetchDerivedTarget
   const startedAt = new Date().toISOString()
 
   let bytesRead = 0
@@ -116,7 +127,7 @@ export async function runScan(
     // CORS preflight error handled gracefully
   }
 
-  // 5. Construct DetectorContext
+  // 5. Construct DetectorContext with derived-target capability
   const context: DetectorContext = {
     target: page.url,
     verifiedHostname,
@@ -126,10 +137,17 @@ export async function runScan(
       bytesRead += res.bytes
       return res
     },
+    fetchDerivedTarget: async (url, customLimits, fetchOptions) => {
+      requestsMade += 1
+      const res = await derivedFetcher(url, { ...limits, ...customLimits }, fetchOptions)
+      bytesRead += res.bytes
+      return res
+    },
     detectedTechnologies: detectedStack,
     discoveredAssets: assetUrls,
     discoveredSourceMaps,
     html: page.body,
+    assetBodies,
     responseHeaders: corsHeaders ?? page.headers,
   }
 

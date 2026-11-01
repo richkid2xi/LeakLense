@@ -46,7 +46,7 @@ export function buildFixPrompt(
   const steps =
     finding.technicalSteps && finding.technicalSteps.length > 0
       ? finding.technicalSteps
-      : finding.steps
+      : (finding.steps ?? [])
   const verification =
     finding.verificationSteps && finding.verificationSteps.length > 0
       ? finding.verificationSteps

@@ -31,7 +31,7 @@ export const FindingSchema = z.object({
   why: z.string(), // Why this finding matters and realistic consequences
   maskedEvidence: MaskedEvidenceSchema,
   technicalSteps: z.array(z.string()).default([]).optional(),
-  steps: z.array(z.string()).default([]), // Backward-compatible alias for technicalSteps
+  steps: z.array(z.string()).default([]).optional(), // Backward-compatible alias for technicalSteps
   verificationSteps: z.array(z.string()).default([]).optional(),
   references: z.array(FindingReferenceSchema).default([]).optional(),
   metadata: z.record(z.unknown()).default({}),

@@ -12,7 +12,6 @@ export const checks = [
   "Open Supabase tables",
   "Public storage buckets",
   "Secrets in the client bundle",
-  "Missing row-level security",
   "Reachable .env files",
 ];
 
@@ -50,8 +49,7 @@ export const faqs: [string, string][] = [
 
 export const coverageChecks = [
   "Secret keys and API keys exposed in your public JavaScript",
-  "Supabase tables readable without logging in",
-  "Missing row-level security on Supabase tables",
+  "Supabase tables readable without login",
   "Public storage buckets",
   "Publicly reachable .env files",
   "Publicly reachable .git repository metadata",
@@ -78,4 +76,3 @@ export const steps = HOW_IT_WORKS_STEPS.map((s) => ({
   title: s.title,
   body: s.description,
 }));
-

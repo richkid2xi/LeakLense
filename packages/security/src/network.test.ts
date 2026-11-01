@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isBlockedAddress, normaliseTarget, UnsafeTargetError } from "./network";
+import {
+  isBlockedAddress,
+  normaliseTarget,
+  UnsafeTargetError,
+  classifyDerivedHost,
+  assertAllowedDerivedTarget,
+} from "./network";
 
 describe("normaliseTarget", () => {
   it("normalises standard public URLs", () => {
@@ -62,5 +68,102 @@ describe("isBlockedAddress", () => {
     expect(isBlockedAddress("::ffff:10.0.0.1")).toBe(true);
     expect(isBlockedAddress("::ffff:169.254.169.254")).toBe(true);
     expect(isBlockedAddress("0:0:0:0:0:ffff:192.168.1.1")).toBe(true);
+  });
+});
+
+describe("classifyDerivedHost (SSRF Guard & Pattern Enforcement)", () => {
+  it("authorizes valid Supabase project hosts", () => {
+    expect(classifyDerivedHost("refawcgbpqfbeabvynzc.supabase.co")).toEqual({
+      allowed: true,
+      provider: "supabase",
+    });
+    expect(classifyDerivedHost("my-project-123.supabase.co")).toEqual({
+      allowed: true,
+      provider: "supabase",
+    });
+  });
+
+  it("strictly rejects Supabase lookalike hosts and subdomains", () => {
+    expect(classifyDerivedHost("supabase.co.evil.test").allowed).toBe(false);
+    expect(classifyDerivedHost("evil.supabase.co.attacker.com").allowed).toBe(false);
+    expect(classifyDerivedHost("supabase.co").allowed).toBe(false); // Root host not permitted
+    expect(classifyDerivedHost("my-project.supabase.in").allowed).toBe(false);
+    expect(classifyDerivedHost("not-supabase.co").allowed).toBe(false);
+  });
+
+  it("authorizes valid Firebase derived targets", () => {
+    expect(classifyDerivedHost("my-app-default-rtdb.firebaseio.com")).toEqual({
+      allowed: true,
+      provider: "firebase",
+    });
+    expect(classifyDerivedHost("my-app.firebasedatabase.app")).toEqual({
+      allowed: true,
+      provider: "firebase",
+    });
+    expect(classifyDerivedHost("firestore.googleapis.com")).toEqual({
+      allowed: true,
+      provider: "firebase",
+    });
+    expect(classifyDerivedHost("firebasestorage.googleapis.com")).toEqual({
+      allowed: true,
+      provider: "firebase",
+    });
+  });
+
+  it("strictly rejects Firebase lookalike hosts", () => {
+    expect(classifyDerivedHost("firebaseio.com.evil.test").allowed).toBe(false);
+    expect(classifyDerivedHost("firebasedatabase.app.attacker.com").allowed).toBe(false);
+    expect(classifyDerivedHost("firestore.googleapis.com.evil.com").allowed).toBe(false);
+    expect(classifyDerivedHost("evil-firebaseio.com").allowed).toBe(false);
+  });
+
+  it("authorizes valid S3 and Google Cloud Storage bucket hosts", () => {
+    expect(classifyDerivedHost("mybucket.s3.amazonaws.com")).toEqual({
+      allowed: true,
+      provider: "storage",
+    });
+    expect(classifyDerivedHost("mybucket.s3.us-east-1.amazonaws.com")).toEqual({
+      allowed: true,
+      provider: "storage",
+    });
+    expect(classifyDerivedHost("s3.amazonaws.com")).toEqual({
+      allowed: true,
+      provider: "storage",
+    });
+    expect(classifyDerivedHost("storage.googleapis.com")).toEqual({
+      allowed: true,
+      provider: "storage",
+    });
+    expect(classifyDerivedHost("mybucket.storage.googleapis.com")).toEqual({
+      allowed: true,
+      provider: "storage",
+    });
+  });
+
+  it("strictly rejects S3 and GCS lookalike hosts", () => {
+    expect(classifyDerivedHost("s3.amazonaws.com.evil.test").allowed).toBe(false);
+    expect(classifyDerivedHost("mybucket.s3.amazonaws.com.attacker.com").allowed).toBe(false);
+    expect(classifyDerivedHost("storage.googleapis.com.evil.com").allowed).toBe(false);
+    expect(classifyDerivedHost("evil-s3.amazonaws.com").allowed).toBe(false);
+  });
+});
+
+describe("assertAllowedDerivedTarget", () => {
+  it("rejects unauthorized hostnames before network lookup", async () => {
+    await expect(assertAllowedDerivedTarget("https://supabase.co.evil.test/rest/v1")).rejects.toThrow(
+      UnsafeTargetError
+    );
+    await expect(assertAllowedDerivedTarget("https://evil.firebaseio.com.attacker.com")).rejects.toThrow(
+      UnsafeTargetError
+    );
+    await expect(assertAllowedDerivedTarget("http://169.254.169.254/latest/meta-data")).rejects.toThrow(
+      UnsafeTargetError
+    );
+  });
+
+  it("rejects mismatched provider expectations", async () => {
+    await expect(
+      assertAllowedDerivedTarget("https://refawcgbpqfbeabvynzc.supabase.co", "firebase")
+    ).rejects.toThrow(UnsafeTargetError);
   });
 });

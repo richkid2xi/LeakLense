@@ -75,7 +75,7 @@ export function createFindingsRouter(prismaClient?: PrismaClient): Router {
               findingTitle: finding.title,
               location: finding.location,
               maskedKey: finding.maskedEvidence.maskedValue,
-              specificSteps: finding.steps,
+              specificSteps: finding.technicalSteps ?? finding.steps ?? [],
             },
           })
         }
