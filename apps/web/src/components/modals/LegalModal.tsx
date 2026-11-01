@@ -1,21 +1,45 @@
 import { MaterialIcon } from "../common/MaterialIcon";
 import { MicroLabel } from "../common/MicroLabel";
 
-export type LegalDocument = "terms" | "privacy" | "badge_terms";
+export type LegalDocument =
+  | "terms"
+  | "privacy"
+  | "badge_terms"
+  | "disclosure"
+  | "scanner_info";
 
-export function LegalModal({ document, onClose }: { document: LegalDocument; onClose: () => void }) {
+export function LegalModal({
+  document,
+  onClose,
+}: {
+  document: LegalDocument;
+  onClose: () => void;
+}) {
   const isTerms = document === "terms";
   const isBadgeTerms = document === "badge_terms";
+  const isDisclosure = document === "disclosure";
+  const isScannerInfo = document === "scanner_info";
 
   const getTitle = () => {
     if (isBadgeTerms) return "Badge Terms of Use";
     if (isTerms) return "Terms of Service";
+    if (isDisclosure) return "Vulnerability Disclosure & Security Policy";
+    if (isScannerInfo) return "Scanner Information & User-Agent";
     return "Privacy Policy";
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="legal-title" onMouseDown={onClose}>
-      <div className="modal legal-modal" onMouseDown={(event) => event.stopPropagation()}>
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="legal-title"
+      onMouseDown={onClose}
+    >
+      <div
+        className="modal legal-modal"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
         <div className="modal-top">
           <MicroLabel>LEAKLENS / LEGAL</MicroLabel>
           <button className="icon-button" onClick={onClose} aria-label="Close">
@@ -23,7 +47,7 @@ export function LegalModal({ document, onClose }: { document: LegalDocument; onC
           </button>
         </div>
         <h2 id="legal-title">{getTitle()}</h2>
-        <p className="legal-updated">PROTOTYPE COPY / LAST UPDATED 2026</p>
+        <p className="legal-updated">LAST UPDATED NOVEMBER 2026</p>
         <div className="legal-copy">
           {isBadgeTerms ? (
             <>
@@ -38,7 +62,7 @@ export function LegalModal({ document, onClose }: { document: LegalDocument; onC
                 <h3>2. No implying endorsement or certification</h3>
                 <p>
                   Displaying a badge must not be paired with misleading language, including claims that an application is
-                  unhackable, immune to threats, or endorsed by LeakLens.
+                  unhackable, immune to threats, certified, or guaranteed by LeakLens.
                 </p>
               </section>
               <section>
@@ -56,6 +80,58 @@ export function LegalModal({ document, onClose }: { document: LegalDocument; onC
                 </p>
               </section>
             </>
+          ) : isDisclosure ? (
+            <>
+              <section>
+                <h3>Responsible disclosure</h3>
+                <p>
+                  If you discover a vulnerability or security flaw in the LeakLens platform or our scanning infrastructure,
+                  we appreciate your assistance in disclosing it to us responsibly.
+                </p>
+              </section>
+              <section>
+                <h3>Security contact</h3>
+                <p>
+                  Please submit vulnerability reports to{" "}
+                  <a href="mailto:security@leaklens.com" style={{ color: "#2563eb" }}>security@leaklens.com</a>.
+                  Provide detailed replication steps, proof-of-concept requests, and impact assessments.
+                </p>
+              </section>
+              <section>
+                <h3>Scope & safe harbor</h3>
+                <p>
+                  We commit to not pursuing legal action against security researchers who conduct testing in good faith,
+                  avoid disruption of service, do not access other users&apos; accounts or private data, and give us reasonable
+                  time to remediate before public disclosure.
+                </p>
+              </section>
+            </>
+          ) : isScannerInfo ? (
+            <>
+              <section>
+                <h3>User-Agent identification</h3>
+                <p>
+                  All automated requests made by the LeakLens scanning engine use the following User-Agent:
+                </p>
+                <code className="find-card-code" style={{ display: "block", margin: "10px 0" }}>
+                  LeakLens-Scanner/1.0 (+https://leaklens.com/about-scanner)
+                </code>
+              </section>
+              <section>
+                <h3>Strict read-only policy</h3>
+                <p>
+                  The scanner sends strictly non-destructive GET and HEAD requests. It never writes to databases, never
+                  alters remote resources, and caps scans at 4 concurrent requests and 5 MB per asset.
+                </p>
+              </section>
+              <section>
+                <h3>Opt-out & abuse contact</h3>
+                <p>
+                  To opt out or report unexpected traffic, block <code>LeakLens-Scanner</code> in your firewall or email{" "}
+                  <a href="mailto:abuse@leaklens.com" style={{ color: "#2563eb" }}>abuse@leaklens.com</a>.
+                </p>
+              </section>
+            </>
           ) : isTerms ? (
             <>
               <section>
@@ -69,7 +145,7 @@ export function LegalModal({ document, onClose }: { document: LegalDocument; onC
                 <h3>What the service does</h3>
                 <p>
                   LeakLens performs read-only checks against publicly reachable parts of a website. It is not a
-                  penetration test, full security audit or guarantee of security.
+                  penetration test, full security audit or guarantee of complete protection.
                 </p>
               </section>
               <section>
@@ -86,49 +162,28 @@ export function LegalModal({ document, onClose }: { document: LegalDocument; onC
                   your website, infrastructure and connected services.
                 </p>
               </section>
-              <section>
-                <h3>Prototype status</h3>
-                <p>
-                  This prototype uses sample data and simulated scans. It does not create an account, contact a live
-                  target or provide production security services.
-                </p>
-              </section>
             </>
           ) : (
             <>
               <section>
-                <h3>Prototype data</h3>
+                <h3>Data collection & handling</h3>
                 <p>
-                  This prototype keeps form values only in the current browser session. It does not send credentials,
-                  website URLs or scan data to a backend.
+                  LeakLens stores account credentials, verified hostnames, and scan metadata needed to report findings.
+                  We do not retain raw database row contents, user files, or secret values (which are masked).
                 </p>
               </section>
               <section>
                 <h3>Badge visitor privacy</h3>
                 <p>
-                  Badge image requests reveal the visitor's IP address to LeakLens servers to deliver the badge SVG, but
+                  Badge image requests reveal the visitor&apos;s IP address to LeakLens servers to deliver the badge SVG, but
                   IP addresses and user agents are not stored or logged per visitor.
                 </p>
               </section>
               <section>
                 <h3>Ownership verification</h3>
                 <p>
-                  DNS records, meta tags and verification files shown here are simulated examples and are not checked
-                  against a live domain.
-                </p>
-              </section>
-              <section>
-                <h3>Sample reports</h3>
-                <p>
-                  Apps, findings, scores, evidence and account information displayed in this prototype are clearly
-                  labelled sample data.
-                </p>
-              </section>
-              <section>
-                <h3>A production service</h3>
-                <p>
-                  A live version would document the data it collects, retention periods, processors, security controls
-                  and deletion options before accepting real scans.
+                  DNS records, meta tags and verification files are checked via read-only requests. Ownership proofs expire
+                  after 30 days unless renewed by a subsequent scan.
                 </p>
               </section>
             </>

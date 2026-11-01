@@ -1,3 +1,6 @@
+import { PLANNED_CHECKS, EXPLICIT_EXCLUSIONS } from "@leaklens/shared";
+import { HOW_IT_WORKS_STEPS } from "../components/marketing/howItWorksContent";
+
 export const BRAND = "LeakLens";
 
 export const builderBrands = [
@@ -7,69 +10,50 @@ export const builderBrands = [
   { name: "v0", logo: "/brands/v0.svg" },
 ];
 
-export const checks = [
-  "Exposed API keys",
-  "Open Supabase tables",
-  "Public storage buckets",
-  "Secrets in the client bundle",
-  "Reachable .env files",
-];
+export const checks = PLANNED_CHECKS.map((c) => c.title);
+
+export const coverageChecks = PLANNED_CHECKS.map((c) => c.title);
+
+export const coverageExclusions = [...EXPLICIT_EXCLUSIONS];
 
 export const faqs: [string, string][] = [
   [
-    "Will LeakLens change my app?",
-    "No. Every check is read-only. LeakLens reports what it can see and gives you a prompt to make the fix yourself.",
+    "Will LeakLens change or disrupt my app?",
+    "No. Every probe is strictly read-only. LeakLens reports what it can see publicly and gives you a prompt to make the fix yourself.",
   ],
   [
     "How do I prove I own the app?",
-    "Add a temporary DNS TXT record or a meta tag. We verify it before any scan begins.",
-  ],
-  ["Which AI builders do you support?", "LeakLens is designed for apps built with Lovable, Bolt, Cursor and v0."],
-  [
-    "Do I need to know security?",
-    "No. Findings are explained in plain English, with a ready-to-paste prompt for your AI builder.",
+    "Add a temporary DNS TXT record, a hosted verification file, or a meta tag. Verification lasts 30 days and automatically renews during rescans if the proof remains in place.",
   ],
   [
-    "What does the scan inspect?",
-    "Publicly reachable parts of your app, including frontend bundles, API behavior, databases and storage configuration.",
+    "What is checked during a scan?",
+    "LeakLens checks for secret and API keys in public JavaScript, open Supabase tables, public storage buckets (S3, GCS, Supabase), reachable .env files, exposed .git metadata, public source maps with source code, open Firebase database rules, and overly permissive CORS policies.",
   ],
   [
-    "What does the exposure score cover?",
-    "Only the specific public exposure checks listed in our coverage section. It is not a full security audit or penetration test.",
+    "What is not checked?",
+    "LeakLens does not inspect servers or operating systems, CMS plugins, logic flaws in business rules, anything behind a login, private repositories, DNS or email configuration (SPF, DKIM, DMARC), subdomain takeover, or denial of service.",
+  ],
+  [
+    "What is the 'Scanned by LeakLens' badge?",
+    "Site owners can embed an opt-in live badge that links to a public verification page. The badge expires 30 days after your last scan, and is never a security seal or certification.",
+  ],
+  [
+    "Where can I read research and updates?",
+    "Our blog and guides provide research on common frontend exposures, release notes, and remediation guidance.",
+  ],
+  [
+    "Which AI builders do you support?",
+    "LeakLens is tuned for apps built with Lovable, Bolt, Cursor, and v0, as well as any custom website you own.",
   ],
   [
     "Does it only work on AI-built apps?",
-    "No. It's tuned for apps from AI builders, but the checks run on any website you own, because they look at what your site exposes, not at who built it.",
+    "No. It is tuned for common patterns in AI builders, but the checks run on any website you own, inspecting public exposures regardless of what stack built it.",
   ],
   [
-    "Does a clean scan mean I'm secure?",
-    "No. It means we didn't find the specific issues we check for. We list exactly what we do and don't cover so you know where the gaps are.",
+    "Does a clean scan mean the app is invulnerable?",
+    "No. It means zero issues were identified in the specific checks we ran. We list exactly what we do and don't check so you know where the boundaries are.",
   ],
 ];
-
-export const coverageChecks = [
-  "Secret keys and API keys exposed in your public JavaScript",
-  "Supabase tables readable without login",
-  "Public storage buckets",
-  "Publicly reachable .env files",
-  "Publicly reachable .git repository metadata",
-  "Public production source maps",
-  "Open Firebase database rules (when Firebase is detected)",
-  "Overly permissive CORS settings",
-];
-
-export const coverageExclusions = [
-  "Server, operating system and network vulnerabilities",
-  "WordPress and other CMS plugin or theme vulnerabilities",
-  "Malware or hacked-site cleanup",
-  "Logic flaws in your app's own code or business rules",
-  "Anything behind a login",
-  "Private repositories and source code review",
-  "Third-party services you connect to",
-  "Denial-of-service and performance attacks",
-];
-
-import { HOW_IT_WORKS_STEPS } from "../components/marketing/howItWorksContent";
 
 export const steps = HOW_IT_WORKS_STEPS.map((s) => ({
   number: s.number,

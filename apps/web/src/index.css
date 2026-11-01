@@ -448,6 +448,90 @@
   outline-offset: 1px;
 }
 
+.find-cards-more-row {
+  margin-top: 24px;
+  padding: 12px 18px;
+  background: rgba(243, 243, 240, 0.04);
+  border: 1px solid rgba(243, 243, 240, 0.12);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.find-cards-more-label {
+  font: 600 11px/1 "JetBrains Mono", monospace;
+  letter-spacing: .08em;
+  color: var(--blue-light);
+  white-space: nowrap;
+}
+
+.find-cards-more-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.find-cards-more-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 13px/1.4 "Inter", sans-serif;
+  color: #dbe4ff;
+}
+
+.find-cards-more-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #3B82F6;
+  flex-shrink: 0;
+}
+
+.find-cards-more-row {
+  margin-top: 24px;
+  padding: 12px 18px;
+  background: rgba(243, 243, 240, 0.04);
+  border: 1px solid rgba(243, 243, 240, 0.12);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.find-cards-more-label {
+  font: 600 11px/1 "JetBrains Mono", monospace;
+  letter-spacing: .08em;
+  color: var(--blue-light);
+  white-space: nowrap;
+}
+
+.find-cards-more-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.find-cards-more-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 13px/1.4 "Inter", sans-serif;
+  color: #dbe4ff;
+}
+
+.find-cards-more-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #3B82F6;
+  flex-shrink: 0;
+}
+
 .find-cards-footnote {
   margin-top: 28px;
   text-align: center;
@@ -4460,4 +4544,339 @@ input[readonly].input-disabled {
   line-height: 1.6;
   color: #334155;
   margin: 0;
+}
+
+
+/* =============================================================================
+   Badge Showcase Section (Landing Page)
+   ============================================================================= */
+.badge-showcase {
+  padding: 80px 0 90px;
+  border-top: 1px solid var(--hairline);
+}
+
+.badge-showcase-summary {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 640px;
+  margin: 12px 0 28px;
+}
+
+.badge-rules-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin: 28px 0 36px;
+}
+
+.badge-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: rgba(243, 243, 240, 0.4);
+  border: 1px solid var(--hairline);
+  padding: 16px;
+  border-radius: 2px;
+}
+
+.badge-rule-num {
+  font: 700 13px/1 "JetBrains Mono", monospace;
+  color: #2563EB;
+  background: rgba(37, 99, 235, 0.1);
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.badge-rule p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  margin: 0;
+}
+
+.badge-style-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.badge-style-label {
+  font: 600 11px/1 "JetBrains Mono", monospace;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+
+.badge-style-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.badge-style-btn {
+  font: 500 12px/1 "JetBrains Mono", monospace;
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid var(--hairline);
+  color: var(--muted);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.badge-style-btn:hover {
+  color: var(--ink);
+  border-color: #94A3B8;
+}
+
+.badge-style-btn.is-active {
+  background: var(--ink);
+  color: #FFFFFF;
+  border-color: var(--ink);
+}
+
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.badge-card {
+  background: #FFFFFF;
+  border: 1px solid var(--hairline);
+  padding: 24px;
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+}
+
+.badge-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.badge-card-state-title {
+  font: 600 14px/1.2 "Inter", sans-serif;
+  color: var(--ink);
+}
+
+.badge-card-state-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0 0 20px;
+  flex: 1 0 auto;
+}
+
+.badge-svg-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  border-radius: 2px;
+  border: 1px solid var(--hairline);
+  min-height: 80px;
+}
+
+.bg-dark-preview {
+  background: #0B0F19;
+}
+
+.bg-light-preview {
+  background: #F8FAFC;
+}
+
+.badge-svg-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge-svg-wrap svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.mock-browser-wrap {
+  margin: 36px 0 44px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.mock-browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  background: #F1F5F9;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.mock-browser-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.mock-browser-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #CBD5E1;
+}
+
+.mock-browser-address {
+  font: 400 11.5px/1 "JetBrains Mono", monospace;
+  color: var(--muted);
+}
+
+.mock-site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 28px;
+  background: #F8FAFC;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.mock-footer-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mock-footer-left strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.mock-footer-left span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.badge-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 36px;
+}
+
+.badge-embed-box,
+.badge-verify-box {
+  background: #FFFFFF;
+  border: 1px solid var(--hairline);
+  padding: 24px;
+  border-radius: 2px;
+}
+
+.badge-embed-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.badge-embed-title,
+.badge-verify-title {
+  font: 600 12px/1 "JetBrains Mono", monospace;
+  letter-spacing: .08em;
+  color: var(--ink);
+}
+
+.badge-embed-code {
+  background: #0B0F19;
+  color: #8FB4FF;
+  padding: 14px 16px;
+  border-radius: 2px;
+  font: 400 12px/1.5 "JetBrains Mono", monospace;
+  overflow-x: auto;
+  margin: 0 0 10px;
+}
+
+.badge-embed-hint,
+.badge-verify-copy {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+
+.badge-verify-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.badge-verify-input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid var(--hairline);
+  font: 400 13px "Inter", sans-serif;
+  border-radius: 2px;
+}
+
+.badge-demo-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.badge-demo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 13px "Inter", sans-serif;
+  color: #2563EB;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .badge-rules-row {
+    grid-template-columns: 1fr;
+  }
+  .badge-grid {
+    grid-template-columns: 1fr;
+  }
+  .badge-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .mock-site-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .badge-verify-form {
+    flex-direction: column;
+  }
+}
+
+.footer-link-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #ccc;
+  cursor: pointer;
+  text-align: left;
+  transition: color 140ms ease;
+}
+.footer-link-btn:hover {
+  color: #FFFFFF !important;
 }

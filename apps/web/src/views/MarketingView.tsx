@@ -9,6 +9,7 @@ import { FindingCards } from "../components/marketing/FindingCards";
 import { HeroScanCard } from "../components/marketing/HeroScanCard";
 import { StepsSection } from "../components/marketing/StepsSection";
 import { UrlForm } from "../components/marketing/UrlForm";
+import { BadgeShowcase } from "../components/marketing/BadgeShowcase";
 import { LegalDocument, LegalModal } from "../components/modals/LegalModal";
 import { getPublicStats } from "../lib/api";
 
@@ -18,12 +19,18 @@ export function MarketingView({
   isLoggedIn = false,
   user = null,
   onGoToApp,
+  onVerifyBadge,
+  onViewBadgeTerms,
+  onViewAboutScanner,
 }: {
   onEnter: (url: string) => void;
   onLogin: () => void;
   isLoggedIn?: boolean;
   user?: { email?: string; name?: string } | null;
   onGoToApp?: () => void;
+  onVerifyBadge?: (idOrDomain?: string) => void;
+  onViewBadgeTerms?: () => void;
+  onViewAboutScanner?: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -31,6 +38,14 @@ export function MarketingView({
   const [navScrolled, setNavScrolled] = useState(false);
   const [legalDocument, setLegalDocument] = useState<LegalDocument | null>(null);
   const [userCount, setUserCount] = useState<number | null>(null);
+
+  const ownBadgePublicId = import.meta.env.VITE_OWN_BADGE_PUBLIC_ID;
+
+  const showBadgeSection =
+    import.meta.env.VITE_BADGES_ENABLED === "true" ||
+    (typeof window !== "undefined" &&
+      (new URLSearchParams(window.location.search).get("preview") === "badges" ||
+       import.meta.env.DEV));
 
   const userInitials = user?.name
     ? user.name
@@ -206,6 +221,11 @@ export function MarketingView({
           <a href="#safety" onClick={closeMenu}>
             Safety
           </a>
+          {showBadgeSection && (
+            <a href="#badge" onClick={closeMenu}>
+              Badges
+            </a>
+          )}
           <a href="#faq" onClick={closeMenu}>
             FAQ
           </a>
@@ -242,8 +262,7 @@ export function MarketingView({
           <span className={`hero-typewriter-cursor ${typingComplete ? "blink" : ""}`}>|</span>
         </h1>
         <p className="hero-copy">
-          {BRAND} checks apps built with Lovable, Bolt, Cursor and v0, and any other website you own, for leaked keys
-          and open databases. Then it gives you the fix in plain English.
+          {BRAND} checks websites you own for leaked keys, open databases, exposed files, and misconfigurations. Then it gives you the fix in plain English.
         </p>
         <UrlForm onStart={beginScan} onFeedback={setBotMessage} />
         <p className="helper">
@@ -281,8 +300,7 @@ export function MarketingView({
             Your keys shipped too.
           </h2>
           <p>
-            AI builders make it possible to go from idea to deployed app in a weekend. They can also make it easy to put
-            sensitive things in public places.
+            Modern frameworks and AI builders make it easy to deploy in hours. They can also make it easy to put sensitive secrets in public places.
           </p>
         </div>
         <div className="checklist">
@@ -301,7 +319,7 @@ export function MarketingView({
           <div className="blue-heading">
             <MicroLabel>02 / SIGNAL, NOT NOISE</MicroLabel>
             <h2>What we find.</h2>
-            <p>Focused checks for the mistakes that matter most in public, AI-built apps.</p>
+            <p>Focused checks for the mistakes that matter most in public web applications.</p>
           </div>
           <FindingCards />
           <div className="blue-notes">
@@ -364,7 +382,7 @@ export function MarketingView({
             <span>01</span>
             <div className="line-icon shield" />
             <h3>Only apps you own</h3>
-            <p>A scan starts only after you prove ownership with a DNS record or meta tag.</p>
+            <p>A scan starts only after you prove ownership with a DNS record, hosted file, or meta tag.</p>
           </article>
           <article className="reveal-target">
             <span>02</span>
@@ -389,6 +407,16 @@ export function MarketingView({
           </span>
         </div>
       </section>
+
+      {/* Badge Showcase (appears when enabled or in preview) */}
+      {showBadgeSection && (
+        <BadgeShowcase
+          onVerifyBadge={onVerifyBadge}
+          onViewDemo={() => onVerifyBadge?.("demo")}
+          onGoToApp={onGoToApp}
+          isLoggedIn={isLoggedIn}
+        />
+      )}
 
       <section className="faq grid-section reveal-target" id="faq">
         <div>
@@ -427,7 +455,24 @@ export function MarketingView({
               {BRAND}
               <sup>®</sup>
             </a>
-            <p>Plain-English security checks for apps built with AI.</p>
+            <p>Plain-English exposure checks for websites and apps built with AI.</p>
+            {ownBadgePublicId && (
+              <div className="footer-own-badge" style={{ marginTop: "16px" }}>
+                <a
+                  href={`/verify/${encodeURIComponent(ownBadgePublicId)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LeakLens verification status"
+                >
+                  <img
+                    src={`/badge/${encodeURIComponent(ownBadgePublicId)}.svg`}
+                    alt="Scanned by LeakLens"
+                    width={180}
+                    height={24}
+                  />
+                </a>
+              </div>
+            )}
           </div>
           <div>
             <MicroLabel>EXPLORE</MicroLabel>
@@ -435,25 +480,39 @@ export function MarketingView({
             <a href="#findings">What we find</a>
             <a href="#coverage">Coverage</a>
             <a href="#safety">Safety</a>
+            {showBadgeSection && <a href="#badge">Badges</a>}
+          </div>
+          <div>
+            <MicroLabel>VERIFY & TOOLS</MicroLabel>
+            <button type="button" className="footer-link-btn" onClick={() => onVerifyBadge?.()}>
+              Verify a badge
+            </button>
+            <button type="button" className="footer-link-btn" onClick={onViewBadgeTerms}>
+              Badge terms
+            </button>
+            <button type="button" className="footer-link-btn" onClick={onViewAboutScanner}>
+              Scanner info
+            </button>
+            <button type="button" className="footer-link-btn" onClick={() => setLegalDocument("disclosure")}>
+              Security & disclosure
+            </button>
           </div>
           <div>
             <MicroLabel>SUPPORT</MicroLabel>
             <a href="#faq">FAQ</a>
             <a href="#scan">Start a scan</a>
-            <button onClick={() => setLegalDocument("privacy")}>Privacy Policy</button>
-            <button onClick={() => setLegalDocument("terms")}>Terms of Service</button>
-          </div>
-          <div>
-            <MicroLabel>STATUS</MicroLabel>
-            <p>
-              <i className="status-dot" /> All systems operational
-            </p>
+            <button type="button" className="footer-link-btn" onClick={() => setLegalDocument("privacy")}>
+              Privacy Policy
+            </button>
+            <button type="button" className="footer-link-btn" onClick={() => setLegalDocument("terms")}>
+              Terms of Service
+            </button>
           </div>
         </div>
         <div className="footer-mark">{BRAND}</div>
         <div className="legal">
-          <span>© 2025 {BRAND}</span>
-          <span>POWERED BY LEAKLENS ENGINE · CONTINUOUS EXPOSURE DETECTION</span>
+          <span>© 2026 {BRAND}</span>
+          <span>POWERED BY LEAKLENS ENGINE · READ-ONLY EXPOSURE DETECTION</span>
         </div>
       </footer>
       <Companion message={botMessage} />

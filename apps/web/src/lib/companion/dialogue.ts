@@ -12,7 +12,7 @@ export interface DialogueLine {
 }
 
 export interface DialogueContext {
-  route: "marketing" | "auth" | "app";
+  route: "marketing" | "auth" | "app" | "verify" | "badge_terms" | "about_scanner";
   screen?: string;
   isScanning: boolean;
   hasCriticalOrHigh: boolean;
@@ -55,7 +55,7 @@ export const DIALOGUE_LINES: Record<string, DialogueLine[]> = {
     },
     {
       id: "section_pricing",
-      text: "Start free for single checks, or upgrade for automated recurring runs.",
+      text: "Start free for single checks, or run comprehensive deep audits on demand.",
       priority: "idle",
       cooldownMs: 20000,
     },

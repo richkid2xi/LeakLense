@@ -2,12 +2,14 @@
  * Content for the "What we find" cards on the deep-blue band.
  *
  * DETECTOR IMPLEMENTATION STATUS:
- * - Keys in your JavaScript: Implemented in packages/detectors (secretsDetector)
- * - Open database tables: Implemented in packages/detectors (supabaseDetector, firebaseDetector)
- * - Public storage: Implemented in packages/detectors (storageDetector)
- *
- * TODO: When a unified detector metadata constant is added to packages/shared, source
- * the implementation status directly from it instead of maintaining it here.
+ * All 8 detectors are implemented in packages/detectors:
+ * - Keys in your JavaScript: secretsDetector
+ * - Open database tables: supabaseDetector, firebaseDetector
+ * - Public storage: storageDetector
+ * - Public .env files: sensitiveFilesDetector
+ * - Public .git metadata: sensitiveFilesDetector
+ * - Public source maps: sourceMapsDetector
+ * - Permissive CORS: corsDetector
  */
 
 export interface CardStateContent {
@@ -26,6 +28,12 @@ export interface WhatWeFindItem {
   description: string;
   before: CardStateContent;
   after: CardStateContent;
+}
+
+export interface MoreCheckItem {
+  id: string;
+  name: string;
+  tag: string;
 }
 
 export const WHAT_WE_FIND_CARDS: WhatWeFindItem[] = [
@@ -89,6 +97,14 @@ export const WHAT_WE_FIND_CARDS: WhatWeFindItem[] = [
       stateDotClass: "fixed",
     },
   },
+];
+
+export const MORE_CHECKS_ROW: MoreCheckItem[] = [
+  { id: "sourcemaps", name: "Public source maps with source code", tag: "Config" },
+  { id: "env", name: "Publicly reachable .env files", tag: "Config" },
+  { id: "git", name: "Exposed .git repository metadata", tag: "Config" },
+  { id: "firebase", name: "Firebase open database rules", tag: "Database" },
+  { id: "cors", name: "Permissive CORS policies with credentials", tag: "Network" },
 ];
 
 export const WHAT_WE_FIND_FOOTNOTE = {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import {
   WHAT_WE_FIND_CARDS,
+  MORE_CHECKS_ROW,
   WHAT_WE_FIND_FOOTNOTE,
   type WhatWeFindItem,
 } from "./whatWeFindContent";
@@ -185,6 +186,19 @@ export function FindingCards() {
             onToggle={(mode) => handleManualToggle(idx, mode)}
           />
         ))}
+      </div>
+
+      {/* Compact More Checks Row */}
+      <div className="find-cards-more-row" role="region" aria-label="Additional implemented checks">
+        <span className="find-cards-more-label">MORE IMPLEMENTED CHECKS:</span>
+        <div className="find-cards-more-list">
+          {MORE_CHECKS_ROW.map((item) => (
+            <span key={item.id} className="find-cards-more-item">
+              <span className="find-cards-more-dot" aria-hidden="true" />
+              <span className="find-cards-more-name">{item.name}</span>
+            </span>
+          ))}
+        </div>
       </div>
 
       <div className="find-cards-footnote">

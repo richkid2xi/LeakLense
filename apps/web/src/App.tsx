@@ -6,16 +6,26 @@ import { AuthMode, AuthScreen } from "./views/AuthScreen";
 import { LoggedInApp } from "./views/LoggedInApp";
 import { VerifyView } from "./views/VerifyView";
 import { BadgeTermsView } from "./views/BadgeTermsView";
+import { AboutScannerView } from "./views/AboutScannerView";
 import { supabase } from "./lib/supabase";
 
 export { VerificationModal } from "./components/modals/VerificationModal";
 
+export type AppView =
+  | "marketing"
+  | "auth"
+  | "app"
+  | "verify"
+  | "badge_terms"
+  | "about_scanner";
+
 export default function App() {
-  const [view, setView] = useState<"marketing" | "auth" | "app" | "verify" | "badge_terms">(() => {
+  const [view, setView] = useState<AppView>(() => {
     if (typeof window !== "undefined") {
       const path = window.location.pathname;
       if (path.startsWith("/verify")) return "verify";
       if (path === "/terms/badge" || path === "/badge/terms") return "badge_terms";
+      if (path === "/about-scanner" || path === "/about_scanner") return "about_scanner";
     }
     return "marketing";
   });
@@ -50,6 +60,8 @@ export default function App() {
         setView("verify");
       } else if (path === "/terms/badge" || path === "/badge/terms") {
         setView("badge_terms");
+      } else if (path === "/about-scanner" || path === "/about_scanner") {
+        setView("about_scanner");
       } else if (!isLoggedIn) {
         setView("marketing");
       }
@@ -65,8 +77,13 @@ export default function App() {
       if (session) {
         setIsLoggedIn(true);
         setUser(extractUser(session));
-        // Don't override verify page if user directly navigated to it
-        if (!window.location.pathname.startsWith("/verify") && !window.location.pathname.includes("/terms/badge")) {
+        // Don't override special pages if user directly navigated to them
+        const path = window.location.pathname;
+        if (
+          !path.startsWith("/verify") &&
+          !path.includes("/terms/badge") &&
+          !path.includes("/about-scanner")
+        ) {
           setView("app");
         }
       } else {
@@ -139,6 +156,23 @@ export default function App() {
           }}
         />
       )}
+      {view === "about_scanner" && (
+        <AboutScannerView
+          onGoHome={() => {
+            window.history.pushState({}, "", "/");
+            setView(isLoggedIn ? "app" : "marketing");
+          }}
+          onScanApp={() => {
+            window.history.pushState({}, "", "/");
+            setView(isLoggedIn ? "app" : "marketing");
+            window.scrollTo(0, 0);
+          }}
+          onViewCoverage={() => {
+            window.history.pushState({}, "", "/#coverage");
+            setView("marketing");
+          }}
+        />
+      )}
       {view === "app" && (
         <LoggedInApp
           initialUrl={initialUrl}
@@ -185,6 +219,23 @@ export default function App() {
               setAuthMode("signup");
               setView("auth");
             }
+            window.scrollTo(0, 0);
+          }}
+          onVerifyBadge={(idOrDomain) => {
+            const targetUrl = idOrDomain ? `/verify/${encodeURIComponent(idOrDomain)}` : "/verify";
+            window.history.pushState({}, "", targetUrl);
+            setVerifyId(idOrDomain || "");
+            setView("verify");
+            window.scrollTo(0, 0);
+          }}
+          onViewBadgeTerms={() => {
+            window.history.pushState({}, "", "/terms/badge");
+            setView("badge_terms");
+            window.scrollTo(0, 0);
+          }}
+          onViewAboutScanner={() => {
+            window.history.pushState({}, "", "/about-scanner");
+            setView("about_scanner");
             window.scrollTo(0, 0);
           }}
         />

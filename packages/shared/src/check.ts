@@ -31,42 +31,50 @@ export const PLANNED_CHECKS = [
     id: "LL-CHECK-KEYS",
     title: "Secret and API keys exposed in public JavaScript",
     category: "Secrets",
+    implemented: true,
   },
   {
     id: "LL-CHECK-SUPA-ANON",
     title: "Supabase tables readable without login",
     category: "Database",
+    implemented: true,
   },
   {
     id: "LL-CHECK-STORAGE",
     title: "Public storage buckets",
     category: "Storage",
+    implemented: true,
   },
   {
     id: "LL-CHECK-ENV",
     title: "Publicly reachable .env files",
     category: "Configuration",
+    implemented: true,
   },
   {
     id: "LL-CHECK-GIT",
     title: "Publicly reachable .git repository metadata",
     category: "Configuration",
+    implemented: true,
   },
   {
     id: "LL-CHECK-SOURCEMAPS",
     title: "Public production source maps",
     category: "Configuration",
+    implemented: true,
   },
   {
     id: "LL-CHECK-FIREBASE",
     title: "Open Firebase database rules (when Firebase is detected)",
     category: "Database",
     conditionalOn: "firebase",
+    implemented: true,
   },
   {
     id: "LL-CHECK-CORS",
     title: "Overly permissive CORS settings",
     category: "Network",
+    implemented: true,
   },
 ] as const;
 
@@ -77,6 +85,8 @@ export const EXPLICIT_EXCLUSIONS = [
   "Logic flaws in your app's own code or business rules",
   "Anything behind a login",
   "Private repositories and source code review",
+  "DNS and email configuration (SPF, DKIM, DMARC)",
+  "Subdomain takeover",
   "Third-party services you connect to",
   "Denial-of-service and performance attacks",
 ] as const;

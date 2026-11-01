@@ -22,6 +22,7 @@ export function VerifyView({
   const [data, setData] = useState<PublicBadgeData | null>(null);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDemo, setIsDemo] = useState(initialId?.toLowerCase() === "demo");
 
   // Set noindex and no-referrer meta tags on mount
   useEffect(() => {
@@ -62,11 +63,29 @@ export function VerifyView({
   }, []);
 
   const runLookup = async (target: string) => {
-    if (!target.trim()) return;
+    const trimmed = target.trim();
+    if (!trimmed) return;
+
+    // Static Demo verification handler (no DB, no network, clearly labelled Sample)
+    if (trimmed.toLowerCase() === "demo") {
+      setIsDemo(true);
+      setData({
+        status: "active_clean",
+        hostname: "demo.example.com",
+        lastScanDate: "Oct 25, 2026",
+        checkedAt: new Date().toISOString(),
+      });
+      setSearched(true);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    setIsDemo(false);
     setLoading(true);
     setError(null);
     try {
-      const res = await api.lookupPublicBadge(target.trim());
+      const res = await api.lookupPublicBadge(trimmed);
       setData(res);
       setSearched(true);
     } catch {
@@ -170,6 +189,7 @@ export function VerifyView({
               <div className="verify-status-badge">
                 <i className={`status-dot ${statusInfo?.dotClass}`} />
                 <span className="verify-status-title">{statusInfo?.title}</span>
+                {isDemo && <span className="find-card-chip" style={{ marginLeft: "8px" }}>Sample</span>}
               </div>
               <span className="verify-checked-time">
                 Checked {new Date(data.checkedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
@@ -179,7 +199,9 @@ export function VerifyView({
             {data.hostname ? (
               <div className="verify-host-block">
                 <div className="verify-hostname font-mono">{data.hostname}</div>
-                <p className="verify-host-hint">Check that this matches the site you are on</p>
+                <p className="verify-host-hint">
+                  {isDemo ? "Sample demonstration hostname" : "Check that this matches the site you are on"}
+                </p>
               </div>
             ) : (
               <div className="verify-host-block">
@@ -230,4 +252,3 @@ export function VerifyView({
     </div>
   );
 }
-
