@@ -12,6 +12,9 @@
     "typecheck": "pnpm --recursive run typecheck",
     "test": "pnpm --recursive run test",
     "scan:secrets": "pnpm --filter @leaklens/api exec tsx ../../scripts/scan-repo-for-secrets.ts",
+    "perf:seed": "pnpm --filter @leaklens/api exec tsx ../../scripts/perf-seed.ts",
+    "perf:api": "node scripts/perf-benchmark.mjs",
+    "perf:web": "node scripts/perf-web.mjs",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\""
