@@ -16,106 +16,110 @@ interface Rule {
   checkId?: string;
 }
 
+// AI context signals provide domain relevance, but do NOT qualify as security disclosures on their own.
 const AI_BUILDER_SIGNALS: Rule[] = [
   {
     name: "Cursor AI or Rules File",
-    points: 50,
+    points: 35,
     regex: /\b(cursor|cursorrules|\.cursor\/rules|cursor[\s-]agent)\b/i,
     tag: "ai-agents",
     checkId: "LL-CHECK-KEYS",
   },
   {
     name: "AI Coding Assistant or Builder",
-    points: 50,
+    points: 35,
     regex: /\b(v0|bolt\.new|lovable|replit|copilot|vibe[\s-]cod(?:ing|er|ers)?|ai[\s-]builders?|ai[\s-]apps?|ai[\s-]coding(?:[\s-]assistants?)?|ai[\s-]generated[\s-]code|coding[\s-]agents?|ai[\s-]agents?|llms?)\b/i,
     tag: "ai-builder",
     checkId: "LL-CHECK-KEYS",
   },
   {
     name: "MCP Server or Agent Tools",
-    points: 50,
-    regex: /\b(mcp[_\s-]servers?|model[_\s-]context[_\s-]protocol|agent[_\s-]tools?|prompt[_\s-]injections?|prompt[_\s-]workflows?)\b/i,
+    points: 30,
+    regex: /\b(mcp[_\s-]servers?|model[_\s-]context[_\s-]protocol|agent[_\s-]tools?)\b/i,
     tag: "prompt-injection",
     checkId: "LL-CHECK-KEYS",
   },
   {
     name: "Package Hallucination or AI Supply Chain",
-    points: 50,
+    points: 45,
     regex: /\b(hallucinat(?:ed|ion)[\s-]packages?|slopsquatting|typosquatting[\s-]ai)\b/i,
     tag: "supply-chain",
     checkId: "LL-CHECK-KEYS",
   },
 ];
 
+// Active Exposures and Leaks (Signals describing actual exposed secrets, tokens, or data)
 const EXPOSURE_SIGNALS: Rule[] = [
   {
     name: "Exposed API Keys or Secret Tokens",
     points: 50,
-    regex: /\b(api[_\s-]keys?|secret[_\s-]leaks?|tokens?[_\s-]leaks?|expos(?:ed?|ing)[_\s-](?:credentials?|secrets?|tokens?)|hardcoded[_\s-](?:secrets?|tokens?|keys?|api)|leaked[_\s-]keys?|openai[_\s-]keys?|anon[_\s-]keys?|service[_\s-]role|stripe[_\s-]secret|secrets?|credentials?|tokens?)\b/i,
+    regex: /\b(leaked\s+api\s+keys?|expose\s+secrets|leaking\s+.*secrets|exposed\s+supabase\s+service_role|secret\s+token\s+leak|openai\s+secret\s+key|api\s+key\s+exposed|hardcoded\s+api\s+tokens|hardcoded\s+service_role|secrets?\s+leak(?:ed|ing|age)?|api[_\s-]keys?\s+leak(?:ed|ing|age)?|tokens?[_\s-]leaks?|expos(?:ed?|ing)\s+(?:credentials?|secrets?|tokens?)|hardcoded[_\s-](?:secrets?|tokens?|keys?)|leaked[_\s-]keys?|token\s+exposure)\b/i,
     tag: "exposed-secrets",
     checkId: "LL-CHECK-KEYS",
   },
   {
-    name: "Supabase or PostgREST Exposure / RLS",
+    name: "Supabase or PostgREST RLS Vulnerability / Exposure",
     points: 50,
-    regex: /\b(supabase|row[_\s-]level[_\s-]security|\brls\b|postgrest|anon[_\s-]keys?)\b/i,
+    regex: /\b(?:(?:missing|without|bypass(?:ing)?|forget|forgot|broken|misconfigured?|unsecured?|leak(?:age)?|expos(?:ed?|ing)|flaw(?:ed)?)\s+[\w\s-]{0,25}(?:rls|row[_\s-]level[_\s-]security)|(?:rls|row[_\s-]level[_\s-]security)\s+[\w\s-]{0,25}(?:bypass(?:ing)?|leak(?:age)?|expos(?:ed?|ing|ure)|flaw|vulnerability|misconfiguration|broken|issue)|postgrest\s+(?:anon\s+key|table|integration|flaw|vulnerability|bypass)|unsecured\s+postgrest|supabase\s+service_role)\b/i,
     tag: "supabase-rls",
     checkId: "LL-CHECK-SUPA-RLS",
   },
   {
-    name: "Firebase or Firestore Rule Exposure",
+    name: "Firebase or Firestore Security Rules",
     points: 50,
-    regex: /\b(firebase|firestore[\s-]rules|security[\s-]rules|unsecured[\s-]database)\b/i,
+    regex: /\b(firestore\s+(?:security\s+)?rules|firebase\s+security\s+rules|unsecured\s+database)\b/i,
     tag: "firebase",
     checkId: "LL-CHECK-FIREBASE",
   },
   {
     name: "Public Cloud Bucket Exposure",
     points: 50,
-    regex: /\b(s3[\s-]buckets?|cloud[\s-]storage|public[\s-]buckets?|misconfigured[\s-]buckets?|blob[\s-]exposure|r2[\s-]storage|r2[\s-]bucket)\b/i,
+    regex: /\b(s3\s+buckets?|cloud\s+storage|public\s+buckets?|misconfigured\s+buckets?|blob\s+exposure|r2\s+storage|r2\s+bucket)\b/i,
     tag: "cloud-storage",
     checkId: "LL-CHECK-STORAGE",
   },
   {
     name: "Source Maps or Configuration Exposure",
     points: 50,
-    regex: /\b(source[\s-]maps?|\.env(?:[\s-]files?)?|env(?:ironment)?[\s-]variables?|\.env\.local|git[\s-]metadata|\.git[\s-](?:folder|config)|client[\s-]bundles?)\b/i,
+    regex: /\b(source[\s-]maps?|git[\s-]metadata|\.git|bundle[\s-]leakages?)\b|(?:\.env\b)|(?:(?:leak(?:age|ed|ing)?|expos(?:ed?|ing|ure))\s+[\w\s-]{0,25}(?:environment[\s-]variables?|\.env))|(?:(?:environment[\s-]variables?|\.env)\s+[\w\s-]{0,25}(?:leak(?:age|ed|ing)?|expos(?:ed?|ing|ure)))/i,
     tag: "source-maps",
     checkId: "LL-CHECK-SOURCEMAPS",
   },
   {
     name: "CORS or Client-Side Cross-Origin Bypass",
     points: 50,
-    regex: /\b(cors[\s-]misconfigurations?|cross[\s-]origin[\s-]leaks?|access-control-allow-origin|cross[\s-]origin[\s-]token)\b/i,
+    regex: /\b(cors\s+misconfigurations?|cross[\s-]origin\s+(?:token\s+)?leak|access-control-allow-origin)\b/i,
     tag: "cors",
     checkId: "LL-CHECK-CORS",
   },
 ];
 
+// Vulnerabilities, Exploits, and Security Incidents
 const VULN_SIGNALS: Rule[] = [
   {
     name: "Critical Vulnerability or Exploit",
-    points: 30,
-    regex: /\b(cve-\d{4}-\d+|zero[\s-]day|remote[\s-]code[\s-]execution|\brce\b|vulnerabilit(?:y|ies)|takeover|shell[\s-]commands?|arbitrary[\s-]code)\b/i,
+    points: 40,
+    regex: /\b(cve-\d{4}-\d+|zero[\s-]day|remote[\s-]code[\s-]execution|\brce\b|vulnerabilit(?:y|ies)|takeover|shell[\s-]commands?|arbitrary[\s-]code|security[\s-]advisory|prompt[\s-]injection|malicious\s+package|typosquatting\s+attack|slopsquatting|attacking\s+developer)\b/i,
     tag: "vulnerability",
     checkId: "LL-CHECK-KEYS",
   },
   {
     name: "Authentication Bypass or Unauthorized Access",
-    points: 25,
-    regex: /\b(unauthenticated[\s-]access|auth(?:entication)?[\s-]bypass|bypass[\s-]authentication|without[\s-]access[\s-]controls?|accessible[\s-]to[\s-]anyone|missing[\s-]authorization|publicly[\s-]writable|allow[\s-]any[\s-]client)\b/i,
+    points: 35,
+    regex: /\b(unauthenticated[\s-]access|auth(?:entication)?[\s-]bypass|bypass[\s-]authentication|without[\s-]access[\s-]controls?|accessible[\s-]to[\s-]anyone|missing[\s-]authorization|publicly[\s-]writable|allow[\s-]any[\s-]client|flawed\s+authentication)\b/i,
     tag: "vulnerability",
     checkId: "LL-CHECK-KEYS",
   },
   {
-    name: "Client Exposure / Frontend Vulnerability",
-    points: 20,
-    regex: /\b(browser[\s-]side|client[\s-]side[\s-]exposure|sensitive[\s-]data[\s-]exposure|information[\s-]disclosure|data[\s-]exfiltration|directory[\s-]listing|unauthorized[\s-]access|source[\s-]code[\s-](?:leak|repository)|scrapers?)\b/i,
+    name: "Client Exposure / Data Exfiltration",
+    points: 25,
+    regex: /\b(browser[\s-]side\s+exposure|client[\s-]side[\s-]exposure|sensitive[\s-]data[\s-]exposure|information[\s-]disclosure|data[\s-]exfiltration|directory[\s-]listing|source[\s-]code[\s-](?:leak|repository)|scrapers?)\b/i,
     tag: "client-exposure",
     checkId: "LL-CHECK-KEYS",
   },
 ];
 
+// Negative Rules: Penalize off-topic, promotional, or non-security items
 const NEGATIVE_RULES: { name: string; penalty: number; regex: RegExp }[] = [
   {
     name: "Recruitment / Hiring Notice",
@@ -138,6 +142,10 @@ const NEGATIVE_RULES: { name: string; penalty: number; regex: RegExp }[] = [
     regex: /\b(linux kernel|bare[\s-]metal|firmware (?:update|patch)|bios (?:patch|update)|mainframe|iot sensor|bluetooth|scada|water treatment|401\(k\)|cryptography from caesar|quantum computing|iso 27001|smartphone camera|mechanical keyboard|office furniture|coffee breaks)\b/i,
   },
 ];
+
+// Product Feature / Changelog rule (unless directly describing a security vulnerability or CVE)
+const FEATURE_CHANGELOG_REGEX = /\b(announcing|introduced?|introducing|now available|release notes|changelog|getting started|how to use|quickstart|now reads|now supports?|without sharing)\b/i;
+const DIRECT_VULN_REGEX = /\b(cve-\d{4}-\d+|vulnerabilit(?:y|ies)|security\s+advisory|zero[\s-]day|exploit(?:ed|ing)?\s+in\s+the\s+wild|rls\s+bypass)\b/i;
 
 export function scoreRelevance(
   title: string,
@@ -165,7 +173,7 @@ export function scoreRelevance(
     }
   }
 
-  // 2. Check Client-side Exposure signals
+  // 2. Check Client-side Exposure signals (real exposures only)
   for (const rule of EXPOSURE_SIGNALS) {
     if (rule.regex.test(combined)) {
       score += rule.points;
@@ -187,18 +195,24 @@ export function scoreRelevance(
     }
   }
 
-  // Synergy bonus: both AI Builder AND Client Exposure matched!
-  if (hasAiBuilderSignal && hasExposureSignal) {
+  // Synergy bonus: both AI Builder AND (Exposure OR Vuln) matched
+  if (hasAiBuilderSignal && (hasExposureSignal || hasVulnSignal)) {
     score += 20;
-    reasons.push("Strong Synergy: Combines AI Builder Context with Direct Client Exposure");
+    reasons.push("Strong Synergy: Combines AI Builder Context with Direct Vulnerability or Exposure");
   }
 
-  // 4. Apply Negative rules
+  // 4. Apply Standard Negative rules
   for (const neg of NEGATIVE_RULES) {
     if (neg.regex.test(combined)) {
       score += neg.penalty;
       reasons.push(`Negative Signal: ${neg.name} (${neg.penalty})`);
     }
+  }
+
+  // 5. Product Feature Announcement / Changelog penalty (unless direct CVE/vulnerability)
+  if (FEATURE_CHANGELOG_REGEX.test(combined) && !DIRECT_VULN_REGEX.test(combined)) {
+    score -= 60;
+    reasons.push("Negative Signal: Product Feature / Changelog / Tutorial (-60)");
   }
 
   // Check category tags against TAG_CHECK_MAPPINGS
@@ -209,11 +223,12 @@ export function scoreRelevance(
     }
   }
 
-  // An article is accepted ONLY IF:
-  // 1. Score >= 45
-  // 2. Contains either AI Builder Signal OR Client Exposure Signal OR Vuln Signal
-  // 3. Net score after negative penalties is positive
-  const accepted = score >= 45 && (hasAiBuilderSignal || hasExposureSignal || hasVulnSignal);
+  // CRITICAL RELEVANCE GATE:
+  // The central subject MUST be a vulnerability, security incident, credential exposure, or auth bypass.
+  // Mere mentions of AI tools or credentials without an actual exposure or flaw cannot qualify.
+  const hasSecuritySubject = hasExposureSignal || hasVulnSignal;
+
+  const accepted = hasSecuritySubject && score >= 45;
 
   return {
     score: Math.max(0, score),

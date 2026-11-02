@@ -117,13 +117,10 @@ export function parseRssFeed(xml: string): ParsedFeed {
     const canonicalUrl = rawLink.trim();
     if (!title || !canonicalUrl) continue;
 
-    let publishedAt = new Date();
-    if (rawPubDate) {
-      const parsedDate = new Date(rawPubDate);
-      if (!isNaN(parsedDate.getTime())) {
-        publishedAt = parsedDate;
-      }
-    }
+    // Strict publication date: must be present and parseable, otherwise drop item
+    if (!rawPubDate) continue;
+    const publishedAt = new Date(rawPubDate);
+    if (isNaN(publishedAt.getTime())) continue;
 
     items.push({
       title,
@@ -165,13 +162,10 @@ export function parseAtomFeed(xml: string): ParsedFeed {
     const title = sanitizeText(rawTitle);
     if (!title || !canonicalUrl) continue;
 
-    let publishedAt = new Date();
-    if (rawPublished) {
-      const parsedDate = new Date(rawPublished);
-      if (!isNaN(parsedDate.getTime())) {
-        publishedAt = parsedDate;
-      }
-    }
+    // Strict publication date: must be present and parseable, otherwise drop item
+    if (!rawPublished) continue;
+    const publishedAt = new Date(rawPublished);
+    if (isNaN(publishedAt.getTime())) continue;
 
     items.push({
       title,
@@ -198,24 +192,28 @@ export function parseCisaKevJson(jsonText: string): ParsedFeed {
     const data = JSON.parse(jsonText);
     const vulnerabilities = Array.isArray(data?.vulnerabilities) ? data.vulnerabilities : [];
 
-    const items: ParsedFeedItem[] = vulnerabilities.map((v: any) => {
+    const items: ParsedFeedItem[] = [];
+    for (const v of vulnerabilities) {
+      if (!v?.dateAdded) continue;
+      const dateAdded = new Date(v.dateAdded);
+      if (isNaN(dateAdded.getTime())) continue;
+
       const cveID = String(v.cveID || "CVE-UNKNOWN");
       const vendorProject = String(v.vendorProject || "");
       const product = String(v.product || "");
       const vulnName = String(v.vulnerabilityName || "");
       const shortDesc = String(v.shortDescription || "");
-      const dateAdded = v.dateAdded ? new Date(v.dateAdded) : new Date();
 
-      return {
+      items.push({
         title: `${cveID}: ${vendorProject} ${product} - ${vulnName}`,
         canonicalUrl: `https://nvd.nist.gov/vuln/detail/${cveID}`,
-        publishedAt: isNaN(dateAdded.getTime()) ? new Date() : dateAdded,
+        publishedAt: dateAdded,
         summary: shortDesc,
         content: `CISA Known Exploited Vulnerability. Vendor: ${vendorProject}, Product: ${product}. Description: ${shortDesc}. Required Action: ${v.requiredAction || "Apply vendor updates"}`,
         guid: cveID,
         categories: [vendorProject, product, "cve", "known-exploited"].filter(Boolean),
-      };
-    });
+      });
+    }
 
     return {
       title: "CISA Known Exploited Vulnerabilities Catalog",
@@ -240,4 +238,3 @@ export function parseFeed(content: string): ParsedFeed {
   }
   return parseRssFeed(trimmed);
 }
-
