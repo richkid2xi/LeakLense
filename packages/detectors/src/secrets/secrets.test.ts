@@ -44,14 +44,18 @@ describe('Comprehensive Secrets & Credentials Detector', () => {
       const vulnSbs = scanBodyForSecrets(`const supaKey = "${RAW_SECRETS.supabaseSbs}";`, '/app.js')
       expect(vulnSbs[0]?.type).toBe('LL-SECRET-SUPABASE-SERVICE-ROLE')
 
+      const vulnSbSecret = scanBodyForSecrets('const supaSecret = "sb_secret_1234567890abcdef1234567890abcdef";', '/app.js')
+      expect(vulnSbSecret[0]?.type).toBe('LL-SECRET-SUPABASE-SERVICE-ROLE')
+
       // Clean
       expect(scanBodyForSecrets('const supa = createClient(url, clientToken);', '/app.js')).toEqual([])
 
-      // False positive: anon key and sbp_ publishable key
+      // False positive: anon key, sbp_ and sb_publishable_ key
       const anonPayload = Buffer.from(JSON.stringify({ role: 'anon', iss: 'supabase' })).toString('base64url')
       const anonJwt = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${anonPayload}.sig123`
       expect(scanBodyForSecrets(`const anon = "${anonJwt}";`, '/app.js')).toEqual([])
       expect(scanBodyForSecrets('const pub = "sbp_abcdefghijklmnopqrstuvwxyz123456";', '/app.js')).toEqual([])
+      expect(scanBodyForSecrets('const pubSb = "sb_publishable_abcdefghijklmnopqrstuvwxyz123456";', '/app.js')).toEqual([])
     })
 
     // 2. Paystack secret vs clean vs publishable

@@ -29,8 +29,8 @@ export function isKnownPublicKey(value: string, fullBody?: string, matchIndex?: 
   // Mapbox public tokens
   if (/^pk\.[A-Za-z0-9._-]{20,}$/.test(value)) return true
 
-  // Supabase new publishable key format
-  if (/^sbp_[A-Za-z0-9_-]{32,}$/.test(value)) return true
+  // Supabase new publishable key format (sb_publishable_ or sbp_)
+  if (/^(?:sbp_|sb_publishable_)[A-Za-z0-9_-]{20,}$/.test(value)) return true
 
   // PostHog project API key
   if (/^phc_[A-Za-z0-9_-]{32,}$/.test(value)) return true
@@ -97,14 +97,14 @@ const DB_PASSWORD_PLACEHOLDERS = new Set([
 ])
 
 export const SECRET_RULES: SecretRule[] = [
-  // 1. Supabase Service Role JWT or New Secret Key
+  // 1. Supabase Service Role JWT or New Secret Key (sb_secret_ / sbs_)
   {
     id: 'LL-SECRET-SUPABASE-SERVICE-ROLE',
     label: 'Supabase service_role key',
-    pattern: /(?:eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|\bsbs_[a-zA-Z0-9_-]{32,}\b)/g,
+    pattern: /(?:eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|\b(?:sbs_|sb_secret_)[a-zA-Z0-9_-]{20,}\b)/g,
     severity: 'critical',
     contextCheck: (match: string) => {
-      if (match.startsWith('sbs_')) {
+      if (match.startsWith('sbs_') || match.startsWith('sb_secret_')) {
         return { match: true, customLabel: 'Supabase secret API key' }
       }
       try {

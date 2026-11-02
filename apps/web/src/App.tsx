@@ -14,15 +14,21 @@ export type AppView =
   | "app"
   | "verify"
   | "badge_terms"
-  | "about_scanner";
+  | "about_scanner"
+  | "terms"
+  | "privacy"
+  | "security";
 
 export default function App() {
   const [view, setView] = useState<AppView>(() => {
     if (typeof window !== "undefined") {
       const path = window.location.pathname;
       if (path.startsWith("/verify")) return "verify";
-      if (path === "/terms/badge" || path === "/badge/terms") return "badge_terms";
+      if (path === "/terms/badge" || path === "/badge/terms" || path === "/badge-terms") return "badge_terms";
       if (path === "/about-scanner" || path === "/about_scanner") return "about_scanner";
+      if (path === "/terms") return "terms";
+      if (path === "/privacy") return "privacy";
+      if (path === "/security") return "security";
     }
     return "marketing";
   });
@@ -55,10 +61,16 @@ export default function App() {
         const match = path.match(/^\/verify\/([^/]+)/);
         setVerifyId(match ? match[1]! : "");
         setView("verify");
-      } else if (path === "/terms/badge" || path === "/badge/terms") {
+      } else if (path === "/terms/badge" || path === "/badge/terms" || path === "/badge-terms") {
         setView("badge_terms");
       } else if (path === "/about-scanner" || path === "/about_scanner") {
         setView("about_scanner");
+      } else if (path === "/terms") {
+        setView("terms");
+      } else if (path === "/privacy") {
+        setView("privacy");
+      } else if (path === "/security") {
+        setView("security");
       } else if (!isLoggedIn) {
         setView("marketing");
       }
@@ -69,6 +81,26 @@ export default function App() {
   }, [isLoggedIn]);
 
   useEffect(() => {
+    if (view === "verify") {
+      let metaRobots = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+      if (!metaRobots) {
+        metaRobots = document.createElement("meta");
+        metaRobots.name = "robots";
+        document.head.appendChild(metaRobots);
+      }
+      metaRobots.content = "noindex";
+
+      let metaReferrer = document.querySelector('meta[name="referrer"]') as HTMLMetaElement | null;
+      if (!metaReferrer) {
+        metaReferrer = document.createElement("meta");
+        metaReferrer.name = "referrer";
+        document.head.appendChild(metaReferrer);
+      }
+      metaReferrer.content = "no-referrer";
+    }
+  }, [view]);
+
+  useEffect(() => {
     // Check initial active session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
@@ -76,11 +108,14 @@ export default function App() {
         setUser(extractUser(session));
         // Don't override special pages if user directly navigated to them
         const path = window.location.pathname;
-        if (
-          !path.startsWith("/verify") &&
-          !path.includes("/terms/badge") &&
-          !path.includes("/about-scanner")
-        ) {
+        const isSpecialPage =
+          path.startsWith("/verify") ||
+          path.includes("/terms") ||
+          path.includes("/privacy") ||
+          path.includes("/security") ||
+          path.includes("/about-scanner") ||
+          path.includes("/badge-terms");
+        if (!isSpecialPage) {
           setView("app");
         }
       } else {
@@ -112,90 +147,36 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    companionEvents.emit("route_changed", { route: view });
+    const companionRoute =
+      view === "terms" || view === "privacy" || view === "security"
+        ? "marketing"
+        : view;
+    companionEvents.emit("route_changed", { route: companionRoute });
   }, [view]);
+
+  const activeLegalDoc =
+    view === "badge_terms"
+      ? "badge_terms"
+      : view === "about_scanner"
+      ? "scanner_info"
+      : view === "terms"
+      ? "terms"
+      : view === "privacy"
+      ? "privacy"
+      : view === "security"
+      ? "disclosure"
+      : null;
 
   return (
     <>
       <NodeNetwork />
-      {view === "verify" && (
+      {view !== "app" && view !== "auth" && (
         <MarketingView
           isLoggedIn={isLoggedIn}
           user={user}
-          initialVerifyOpen={true}
+          initialVerifyOpen={view === "verify" || Boolean(verifyId)}
           initialVerifyQuery={verifyId}
-          onGoToApp={() => {
-            setView("app");
-            window.scrollTo(0, 0);
-          }}
-          onLogin={() => {
-            setAuthMode("login");
-            setView("auth");
-            window.scrollTo(0, 0);
-          }}
-          onEnter={(url) => {
-            setInitialUrl(url);
-            if (isLoggedIn) {
-              setView("app");
-            } else {
-              setAuthMode("signup");
-              setView("auth");
-            }
-            window.scrollTo(0, 0);
-          }}
-          onVerifyBadge={(idOrDomain) => {
-            setVerifyId(idOrDomain || "");
-            setView("verify");
-          }}
-          onViewBadgeTerms={() => {
-            setView("badge_terms");
-          }}
-          onViewAboutScanner={() => {
-            setView("about_scanner");
-          }}
-        />
-      )}
-      {view === "badge_terms" && (
-        <MarketingView
-          isLoggedIn={isLoggedIn}
-          user={user}
-          initialLegalDoc="badge_terms"
-          onGoToApp={() => {
-            setView("app");
-            window.scrollTo(0, 0);
-          }}
-          onLogin={() => {
-            setAuthMode("login");
-            setView("auth");
-            window.scrollTo(0, 0);
-          }}
-          onEnter={(url) => {
-            setInitialUrl(url);
-            if (isLoggedIn) {
-              setView("app");
-            } else {
-              setAuthMode("signup");
-              setView("auth");
-            }
-            window.scrollTo(0, 0);
-          }}
-          onVerifyBadge={(idOrDomain) => {
-            setVerifyId(idOrDomain || "");
-            setView("verify");
-          }}
-          onViewBadgeTerms={() => {
-            setView("badge_terms");
-          }}
-          onViewAboutScanner={() => {
-            setView("about_scanner");
-          }}
-        />
-      )}
-      {view === "about_scanner" && (
-        <MarketingView
-          isLoggedIn={isLoggedIn}
-          user={user}
-          initialLegalDoc="scanner_info"
+          initialLegalDoc={activeLegalDoc}
           onGoToApp={() => {
             setView("app");
             window.scrollTo(0, 0);
@@ -250,38 +231,6 @@ export default function App() {
             setView("app");
           }}
           onBack={() => setView("marketing")}
-        />
-      )}
-      {view === "marketing" && (
-        <MarketingView
-          isLoggedIn={isLoggedIn}
-          user={user}
-          initialVerifyOpen={Boolean(verifyId)}
-          initialVerifyQuery={verifyId}
-          onGoToApp={() => {
-            setView("app");
-            window.scrollTo(0, 0);
-          }}
-          onLogin={() => {
-            setAuthMode("login");
-            setView("auth");
-            window.scrollTo(0, 0);
-          }}
-          onEnter={(url) => {
-            setInitialUrl(url);
-            if (isLoggedIn) {
-              setView("app");
-            } else {
-              setAuthMode("signup");
-              setView("auth");
-            }
-            window.scrollTo(0, 0);
-          }}
-          onVerifyBadge={(idOrDomain) => {
-            setVerifyId(idOrDomain || "");
-          }}
-          onViewBadgeTerms={() => {}}
-          onViewAboutScanner={() => {}}
         />
       )}
     </>

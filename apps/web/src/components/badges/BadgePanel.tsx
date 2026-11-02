@@ -211,10 +211,10 @@ export function BadgePanel({
 
   const formattedExpiry = badgeDetail.expiryDate
     ? new Date(badgeDetail.expiryDate).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    })
     : null;
 
   return (
@@ -274,8 +274,8 @@ export function BadgePanel({
                 !badgeDetail.badge.enabled
                   ? "invalid"
                   : displayMode === "neutral"
-                  ? "neutral"
-                  : badgeDetail.currentState.state,
+                    ? "neutral"
+                    : badgeDetail.currentState.state,
                 style,
                 badgeDetail.currentState.lastScanDate
               ),
@@ -338,8 +338,8 @@ export function BadgePanel({
         {/* Embed Snippets */}
         <div className="badge-embed-section">
           <MicroLabel>EMBED SNIPPETS</MicroLabel>
-          <div className="badge-snippet-block">
-            <div className="badge-snippet-header">
+          <div className="badge-panel-snippet-box">
+            <div className="badge-panel-snippet-header">
               <span>HTML</span>
               <button
                 type="button"
@@ -349,11 +349,11 @@ export function BadgePanel({
                 {copiedKey === "html" ? "Copied" : "Copy HTML"}
               </button>
             </div>
-            <pre className="badge-code-preview"><code>{htmlSnippet}</code></pre>
+            <pre className="badge-panel-code-preview"><code>{htmlSnippet}</code></pre>
           </div>
 
-          <div className="badge-snippet-block">
-            <div className="badge-snippet-header">
+          <div className="badge-panel-snippet-box">
+            <div className="badge-panel-snippet-header">
               <span>Markdown</span>
               <button
                 type="button"
@@ -363,7 +363,7 @@ export function BadgePanel({
                 {copiedKey === "md" ? "Copied" : "Copy Markdown"}
               </button>
             </div>
-            <pre className="badge-code-preview"><code>{markdownSnippet}</code></pre>
+            <pre className="badge-panel-code-preview"><code>{markdownSnippet}</code></pre>
           </div>
         </div>
 

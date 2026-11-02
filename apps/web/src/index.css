@@ -4197,21 +4197,35 @@ input[readonly].input-disabled {
   margin-bottom: 20px;
 }
 
-.badge-snippet-block {
+.badge-panel-snippet-box {
   margin-top: 10px;
   border: 1px solid var(--hairline);
   background: #f8fafc;
+  border-radius: 4px;
+  overflow: hidden;
 }
 
-.badge-snippet-header {
+.badge-panel-snippet-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
+  background: #ffffff;
   border-bottom: 1px solid var(--hairline);
   font: 500 11px/1 "JetBrains Mono", monospace;
   color: var(--muted);
   text-transform: uppercase;
+}
+
+.badge-panel-code-preview {
+  margin: 0;
+  padding: 10px 12px;
+  font: 400 12px/1.5 "JetBrains Mono", monospace;
+  color: #0f172a;
+  background: #f8fafc;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 
 .button-link-copy {

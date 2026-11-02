@@ -342,14 +342,26 @@ export function parseBadgeLookupInput(
       const path = parsedUrl.pathname;
 
       // Check if it's a LeakLens badge or verify URL
-      const verifyMatch = path.match(/^\/verify\/([A-Za-z0-9_-]{16,64})$/);
+      const verifyMatch = path.match(/^\/verify\/([A-Za-z0-9_.-]{1,255})$/i);
       if (verifyMatch && verifyMatch[1]) {
-        return { type: "publicId", value: verifyMatch[1] };
+        const val = verifyMatch[1];
+        if (val.includes(".") || isValidHostname(val)) {
+          return { type: "hostname", value: val.toLowerCase() };
+        }
+        if (/^[A-Za-z0-9_-]{16,64}$/.test(val)) {
+          return { type: "publicId", value: val };
+        }
       }
 
-      const badgeMatch = path.match(/^\/badge\/([A-Za-z0-9_-]{16,64})\.svg$/);
+      const badgeMatch = path.match(/^\/badge\/([A-Za-z0-9_.-]{1,255})\.svg$/i);
       if (badgeMatch && badgeMatch[1]) {
-        return { type: "publicId", value: badgeMatch[1] };
+        const val = badgeMatch[1];
+        if (val.includes(".") || isValidHostname(val)) {
+          return { type: "hostname", value: val.toLowerCase() };
+        }
+        if (/^[A-Za-z0-9_-]{16,64}$/.test(val)) {
+          return { type: "publicId", value: val };
+        }
       }
 
       // If it's a normal website URL, extract its clean hostname
@@ -364,14 +376,26 @@ export function parseBadgeLookupInput(
   }
 
   // 2. Is it a path? e.g. /verify/<id> or /badge/<id>.svg
-  const verifyPathMatch = trimmed.match(/^\/?verify\/([A-Za-z0-9_-]{16,64})$/i);
+  const verifyPathMatch = trimmed.match(/^\/?verify\/([A-Za-z0-9_.-]{1,255})$/i);
   if (verifyPathMatch && verifyPathMatch[1]) {
-    return { type: "publicId", value: verifyPathMatch[1] };
+    const val = verifyPathMatch[1];
+    if (val.includes(".") || isValidHostname(val)) {
+      return { type: "hostname", value: val.toLowerCase() };
+    }
+    if (/^[A-Za-z0-9_-]{16,64}$/.test(val)) {
+      return { type: "publicId", value: val };
+    }
   }
 
-  const badgePathMatch = trimmed.match(/^\/?badge\/([A-Za-z0-9_-]{16,64})\.svg$/i);
+  const badgePathMatch = trimmed.match(/^\/?badge\/([A-Za-z0-9_.-]{1,255})\.svg$/i);
   if (badgePathMatch && badgePathMatch[1]) {
-    return { type: "publicId", value: badgePathMatch[1] };
+    const val = badgePathMatch[1];
+    if (val.includes(".") || isValidHostname(val)) {
+      return { type: "hostname", value: val.toLowerCase() };
+    }
+    if (/^[A-Za-z0-9_-]{16,64}$/.test(val)) {
+      return { type: "publicId", value: val };
+    }
   }
 
   // 3. Is it a bare publicId? Base64url 16-64 chars

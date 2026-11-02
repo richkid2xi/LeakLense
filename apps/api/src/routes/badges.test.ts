@@ -89,6 +89,7 @@ describe('Badges Endpoints (Public and Owner Management)', () => {
       expect(res.headers['content-type']).toContain('image/svg+xml')
       expect(res.headers['x-content-type-options']).toBe('nosniff')
       expect(res.headers['content-security-policy']).toBe("default-src 'none'; style-src 'unsafe-inline'")
+      expect(res.headers['cross-origin-resource-policy']).toBe('cross-origin')
       expect(res.headers['x-robots-tag']).toBe('noindex')
       expect(res.headers['cache-control']).toBe('public, max-age=300')
       expect(res.headers['etag']).toBeDefined()

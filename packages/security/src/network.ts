@@ -13,7 +13,10 @@ const ALLOWED_PORTS = new Set(["", "80", "443"]);
  * Impossible to enable in a production build or when NODE_ENV !== "test".
  */
 export function isTestHarnessOverrideActive(): boolean {
-  return process.env.NODE_ENV === "test" && process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS === "true";
+  if (process.env.NODE_ENV === "production" || process.env.NODE_ENV !== "test") {
+    return false;
+  }
+  return process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS === "true";
 }
 
 export class UnsafeTargetError extends Error {
@@ -176,6 +179,35 @@ function blockedIPv6(ip: string): boolean {
   // Link-local unicast (fe80::/10 -> fe8, fe9, fea, feb)
   if (value.startsWith("fe8") || value.startsWith("fe9") || value.startsWith("fea") || value.startsWith("feb")) {
     return true;
+  }
+
+  // Multicast (ff00::/8 -> ff..)
+  if (value.startsWith("ff")) return true;
+
+  // NAT64 prefix (64:ff9b::/96)
+  if (value.startsWith("64:ff9b:")) return true;
+
+  // 6to4 relay (2002::/16)
+  if (value.startsWith("2002:")) return true;
+
+  // Teredo tunneling (2001:0000::/32 or 2001:0:)
+  if (value.startsWith("2001:0:") || value.startsWith("2001:0000:")) return true;
+
+  // Documentation prefix (2001:db8::/32)
+  if (value.startsWith("2001:db8:")) return true;
+
+  // Benchmarking prefix (2001:2::/48)
+  if (value.startsWith("2001:2:")) return true;
+
+  // Discard prefix (100::/64)
+  if (value.startsWith("100:")) return true;
+
+  // IPv4-compatible (::/96 e.g. ::10.0.0.1)
+  if (value.startsWith("::") && !value.includes("::ffff:")) {
+    const rawIpv4 = value.split(":").pop();
+    if (rawIpv4 && isIP(rawIpv4) === 4) {
+      return blockedIPv4(rawIpv4);
+    }
   }
 
   return false;

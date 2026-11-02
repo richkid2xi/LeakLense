@@ -63,6 +63,30 @@ describe("isBlockedAddress", () => {
     expect(isBlockedAddress("fc00::1")).toBe(true);
     expect(isBlockedAddress("fd12:3456:789a::1")).toBe(true);
     expect(isBlockedAddress("fe80::1")).toBe(true);
+    expect(isBlockedAddress("ff02::1")).toBe(true); // IPv6 Multicast
+    expect(isBlockedAddress("64:ff9b::192.0.2.1")).toBe(true); // NAT64 prefix
+    expect(isBlockedAddress("2002:c000:0201::")).toBe(true); // 6to4 relay
+    expect(isBlockedAddress("2001:0000:4136:e378:8000:63bf:3fff:fdd2")).toBe(true); // Teredo tunneling
+    expect(isBlockedAddress("2001:0:4136:e378:8000:63bf:3fff:fdd2")).toBe(true);
+    expect(isBlockedAddress("2001:db8::1")).toBe(true); // Documentation
+    expect(isBlockedAddress("2001:2::1")).toBe(true); // Benchmarking
+    expect(isBlockedAddress("100::1")).toBe(true); // Discard prefix
+    expect(isBlockedAddress("::10.0.0.1")).toBe(true); // IPv4-compatible (deprecated)
+  });
+
+  it("strictly enforces that test harness override cannot be active in production", () => {
+    const origEnv = process.env.NODE_ENV;
+    const origFlag = process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS;
+    try {
+      process.env.NODE_ENV = "production";
+      process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS = "true";
+      expect(isTestHarnessOverrideActive()).toBe(false);
+      expect(isBlockedAddress("127.0.0.1")).toBe(true);
+      expect(isBlockedAddress("::1")).toBe(true);
+    } finally {
+      process.env.NODE_ENV = origEnv;
+      process.env.LEAKLENS_TEST_ALLOW_LOCAL_HARNESS = origFlag;
+    }
   });
 
   it("blocks IPv4-mapped IPv6 addresses targeting private networks", () => {

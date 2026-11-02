@@ -1,0 +1,7 @@
+Contact: mailto:security@leaklens.com
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://leaklens.com/.well-known/security.txt
+Policy: https://leaklens.com/security
+Acknowledgments: https://leaklens.com/security
+

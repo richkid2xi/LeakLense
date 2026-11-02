@@ -6,6 +6,15 @@ export type VerificationMethod = z.infer<typeof VerificationMethodSchema>;
 export const VerificationStatusSchema = z.enum(["pending", "verified", "failed", "expired"]);
 export type VerificationStatus = z.infer<typeof VerificationStatusSchema>;
 
+// Canonical verification literals & constants
+export const VERIFICATION_DNS_SUBDOMAIN = "_leaklens" as const;
+export const VERIFICATION_DNS_PREFIX = "leaklens-verification=" as const;
+export const VERIFICATION_META_NAME = "leaklens-verification" as const;
+export const VERIFICATION_FILE_PATH = "/.well-known/leaklens.txt" as const;
+export const VERIFICATION_FILE_PREFIX = "leaklens-verification=" as const;
+export const VERIFICATION_EXPIRY_DAYS = 30 as const;
+export const VERIFICATION_CHALLENGE_HOURS = 24 as const;
+
 /**
  * Normalizes input verification methods at API or adapter boundaries
  * to the canonical VerificationMethod type.

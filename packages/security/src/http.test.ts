@@ -1,10 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { isTruncatedOrTimeout, RequestTimeoutError, ResponseTruncatedError, SCANNER_USER_AGENT } from "./http";
+import {
+  isTruncatedOrTimeout,
+  RequestTimeoutError,
+  ResponseTruncatedError,
+  SCANNER_USER_AGENT,
+  getScannerInfoUrl,
+  getScannerUserAgent,
+} from "./http";
 import { containsRawSecret, maskSecret } from "./masking";
 
 describe("SCANNER_USER_AGENT", () => {
   it("matches required identifiable user agent format", () => {
     expect(SCANNER_USER_AGENT).toBe("LeakLensScanner/1.0 (+https://leaklens.com/about-scanner)");
+    expect(getScannerUserAgent()).toContain("LeakLensScanner/1.0 (+https://leaklens.com/about-scanner)");
+  });
+
+  it("fails loudly in production if SCANNER_INFO_URL is unset", () => {
+    const origEnv = process.env.NODE_ENV;
+    const origUrl = process.env.SCANNER_INFO_URL;
+    try {
+      process.env.NODE_ENV = "production";
+      delete process.env.SCANNER_INFO_URL;
+      expect(() => getScannerInfoUrl()).toThrow(/SCANNER_INFO_URL must be configured in production/);
+    } finally {
+      process.env.NODE_ENV = origEnv;
+      process.env.SCANNER_INFO_URL = origUrl;
+    }
+  });
+
+  it("fails loudly in production if SCANNER_INFO_URL points to an unauthorized domain", () => {
+    const origEnv = process.env.NODE_ENV;
+    const origUrl = process.env.SCANNER_INFO_URL;
+    try {
+      process.env.NODE_ENV = "production";
+      process.env.SCANNER_INFO_URL = "https://evil.com/fake-scanner";
+      expect(() => getScannerInfoUrl()).toThrow(/unauthorized domain/);
+    } finally {
+      process.env.NODE_ENV = origEnv;
+      process.env.SCANNER_INFO_URL = origUrl;
+    }
   });
 });
 

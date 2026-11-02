@@ -8,7 +8,36 @@ import {
 } from "./network";
 import type { ScanLimits } from "@leaklens/shared";
 
-export const SCANNER_USER_AGENT = "LeakLensScanner/1.0 (+https://leaklens.com/about-scanner)";
+export function getScannerInfoUrl(): string {
+  const url = process.env.SCANNER_INFO_URL;
+  const ownedDomains = (process.env.OWNED_DOMAINS || "leaklens.com")
+    .split(",")
+    .map((d) => d.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (process.env.NODE_ENV === "production") {
+    if (!url) {
+      throw new Error("SCANNER_INFO_URL must be configured in production.");
+    }
+    try {
+      const parsed = new URL(url);
+      if (!ownedDomains.some((d) => parsed.hostname === d || parsed.hostname.endsWith(`.${d}`))) {
+        throw new Error(`SCANNER_INFO_URL points to unauthorized domain: ${parsed.hostname}`);
+      }
+    } catch (err: any) {
+      throw new Error(`Invalid SCANNER_INFO_URL in production: ${err.message}`);
+    }
+    return url;
+  }
+
+  return url || "https://leaklens.com/about-scanner";
+}
+
+export function getScannerUserAgent(): string {
+  return `LeakLensScanner/1.0 (+${getScannerInfoUrl()})`;
+}
+
+export const SCANNER_USER_AGENT = getScannerUserAgent();
 
 export class ResponseTruncatedError extends Error {
   code = "RESPONSE_TRUNCATED";

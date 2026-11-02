@@ -42,7 +42,10 @@ export function createPublicBadgesRouter(prismaClient?: PrismaClient): Router {
           res.setHeader('Content-Type', 'image/svg+xml')
           res.setHeader('X-Content-Type-Options', 'nosniff')
           res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")
+          res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+          res.setHeader('X-Robots-Tag', 'noindex')
           res.setHeader('Cache-Control', 'public, max-age=60')
+          res.removeHeader('Set-Cookie')
           const svg = generateBadgeSvg('invalid', 'light')
           res.status(200).send(svg)
           return
@@ -67,6 +70,8 @@ export function createPublicBadgesRouter(prismaClient?: PrismaClient): Router {
         res.setHeader('Content-Type', 'image/svg+xml')
         res.setHeader('X-Content-Type-Options', 'nosniff')
         res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+        res.setHeader('X-Robots-Tag', 'noindex')
         res.setHeader('ETag', etag)
         res.removeHeader('Set-Cookie')
 
