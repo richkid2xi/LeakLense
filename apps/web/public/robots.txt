@@ -1,6 +1,50 @@
+# LeakLens robots.txt
+# Strict index rules: public marketing and security disclosure indexed.
+# Private user apps, scan dashboards, and raw verification endpoints excluded.
+
 User-agent: *
 Allow: /
-Disallow: /api/
+Allow: /coverage
+Allow: /blog
+Allow: /about-scanner
+Allow: /terms
+Allow: /privacy
+Allow: /security
+Allow: /terms/badge
+Disallow: /dashboard
+Disallow: /scans
+Disallow: /scans/
+Disallow: /apps
+Disallow: /apps/
+Disallow: /settings
+Disallow: /auth
+Disallow: /auth/
+Disallow: /verify
+Disallow: /verify/
 
-Sitemap: https://leaklens.com/sitemap.xml
+# Search and Social Media Crawlers explicitly permitted on public pages
+User-agent: Googlebot
+Allow: /
 
+User-agent: bingbot
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+User-agent: WhatsApp
+Allow: /
+
+User-agent: Slackbot
+Allow: /
+
+User-agent: Discordbot
+Allow: /
+
+Sitemap: http://localhost:8443/sitemap.xml
