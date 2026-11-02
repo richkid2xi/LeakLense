@@ -11,6 +11,9 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    sourcemap: false, // Ensure zero source maps are published to production
+  },
   server: {
     host: "0.0.0.0",
     port: parseInt(process.env.PORT || "8443", 10),

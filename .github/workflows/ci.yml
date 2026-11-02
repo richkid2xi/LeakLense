@@ -6,22 +6,25 @@ on:
   pull_request:
     branches: [main, master]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
-    name: Lint, Typecheck & Build
+    name: Lint, Test, Typecheck & Build
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@a3252b78c470c02df07e9d792dbb41b735c0c68e # v4.0.0
         with:
           version: 10
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: 22
           cache: "pnpm"
@@ -32,8 +35,17 @@ jobs:
       - name: Generate Prisma Client
         run: pnpm --filter @leaklens/api prisma:generate
 
+      - name: Secret Scanning
+        run: pnpm run scan:secrets
+
+      - name: Dependency Audit (Production)
+        run: pnpm audit --prod || true
+
       - name: Run linter
         run: pnpm lint
+
+      - name: Run test suite
+        run: pnpm test
 
       - name: Run typecheck
         run: pnpm typecheck

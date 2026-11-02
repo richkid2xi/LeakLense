@@ -92,15 +92,8 @@
       </style>
     </noscript>
 
-    <!-- Fallback Timer: guarantees page visibility within 2500ms even if script bundle is slow -->
-    <script>
-      setTimeout(function() {
-        if (document.documentElement.classList.contains('is-loading')) {
-          document.documentElement.classList.remove('is-loading');
-          document.documentElement.classList.add('is-ready');
-        }
-      }, 2500);
-    </script>
+    <!-- Fallback Timer: external script to eliminate inline script per strict CSP -->
+    <script src="/fallback.js" defer></script>
 
     <script type="application/ld+json">
       {
