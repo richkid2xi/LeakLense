@@ -3,6 +3,7 @@ import cors from 'cors'
 import type { PrismaClient } from '@prisma/client'
 import { healthRouter } from './routes/health'
 import { createPublicBadgesRouter } from './routes/publicBadges'
+import { createBlogRouter } from './routes/blog'
 import { createDomainsRouter } from './routes/domains'
 import { createScansRouter, type ScanEnqueuer } from './routes/scans'
 import { createFindingsRouter } from './routes/findings'
@@ -92,7 +93,7 @@ export function createApp(options: AppOptions = {}): Express {
 
   // 4. Server-Timing Header (Non-production diagnostics)
   if (process.env.NODE_ENV !== 'production') {
-    app.use((req: Request, res: Response, next: NextFunction) => {
+    app.use((_req: Request, res: Response, next: NextFunction) => {
       const startTime = performance.now()
       res.on('finish', () => {
         const duration = (performance.now() - startTime).toFixed(1)
@@ -140,6 +141,10 @@ export function createApp(options: AppOptions = {}): Express {
 
   const publicBadgesRouter = createPublicBadgesRouter(options.prisma)
   app.use(publicBadgesRouter)
+
+  const blogRouter = createBlogRouter(options.prisma)
+  app.use('/api/blog', blogRouter)
+  app.use('/blog', blogRouter)
 
   // 8. Deny by Default: Authentication Middleware for all subsequent routes
   app.use(requireAuth)

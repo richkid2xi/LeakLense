@@ -128,7 +128,7 @@ function blockedIPv4(ip: string): boolean {
   if (parts.length !== 4 || parts.some((p) => isNaN(p) || p < 0 || p > 255)) {
     return true;
   }
-  const [a, b] = parts as [number, number, number, number];
+  const [a, b, c] = parts as [number, number, number, number];
 
   return (
     a === 0 || // 0.0.0.0/8 (Current network)
@@ -138,11 +138,11 @@ function blockedIPv4(ip: string): boolean {
     (a === 172 && b >= 16 && b <= 31) || // 172.16.0.0/12 (Private network)
     (a === 192 && b === 168) || // 192.168.0.0/16 (Private network)
     (a === 100 && b >= 64 && b <= 127) || // 100.64.0.0/10 (Carrier-Grade NAT / Shared)
-    (a === 192 && b === 0) || // 192.0.0.0/24 (IETF assignments)
+    (a === 192 && b === 0 && c === 0) || // 192.0.0.0/24 (IETF assignments)
     (a === 198 && (b === 18 || b === 19)) || // 198.18.0.0/15 (Benchmark testing)
-    (a === 192 && b === 2) || // 192.0.2.0/24 (TEST-NET-1)
-    (a === 198 && b === 51) || // 198.51.100.0/24 (TEST-NET-2)
-    (a === 203 && b === 0) || // 203.0.113.0/24 (TEST-NET-3)
+    (a === 192 && b === 0 && c === 2) || // 192.0.2.0/24 (TEST-NET-1)
+    (a === 198 && b === 51 && c === 100) || // 198.51.100.0/24 (TEST-NET-2)
+    (a === 203 && b === 0 && c === 113) || // 203.0.113.0/24 (TEST-NET-3)
     a >= 224 // 224.0.0.0/4 Multicast & 240.0.0.0/4 Reserved
   );
 }

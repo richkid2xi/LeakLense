@@ -3,6 +3,8 @@
   "compilerOptions": {
     "rootDir": "./src",
     "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]

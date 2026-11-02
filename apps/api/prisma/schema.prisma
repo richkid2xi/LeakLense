@@ -194,3 +194,62 @@ model Badge {
   @@index([domainId])
   @@map("badges")
 }
+
+model BlogSource {
+  id            String     @id @default(uuid())
+  name          String
+  homepage      String
+  feedUrl       String
+  tier          Int        @default(1) // 1 = primary/official, 2 = research
+  license       String?    // e.g. "Public Domain", "CC-BY-4.0", null
+  licenseUrl    String?
+  attribution   String?
+  enabled       Boolean    @default(true)
+  trustNote     String
+  etag          String?
+  lastModified  String?
+  lastStatus    String?
+  failureCount  Int        @default(0)
+  lastFetchedAt DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  posts         BlogPost[]
+
+  @@map("blog_sources")
+}
+
+model BlogPost {
+  id                String     @id @default(uuid())
+  sourceId          String
+  canonicalUrl      String     @unique
+  slug              String     @unique
+  title             String
+  excerpt           String     @default("")
+  publishedAt       DateTime   @default(now())
+  fetchedAt         DateTime   @default(now())
+  tier              Int
+  tags              Json       @default("[]")
+  relatedChecks     Json       @default("[]")
+  relevanceScore    Int
+  relevanceReasons  Json       @default("[]")
+  status            String     @default("draft")
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  reactions         Json       @default("{\"helpful\": 0, \"warning\": 0, \"insightful\": 0}")
+  summary           String?    @default("")
+  takeaways         Json?      @default("[]")
+  whyItMatters      String?    @default("")
+  publishedAtSource DateTime?  @default(now())
+  weekStart         String?    @default("")
+  rank              Int?
+  generatedBy       String?    @default("deterministic")
+  source            BlogSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([sourceId])
+  @@index([status])
+  @@index([slug])
+  @@index([publishedAt])
+  @@map("blog_posts")
+}
+

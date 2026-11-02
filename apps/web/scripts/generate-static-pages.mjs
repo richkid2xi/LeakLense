@@ -325,3 +325,36 @@ Sitemap: ${siteUrl}/sitemap.xml
 fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsTxt);
 fs.writeFileSync(path.resolve(__dirname, '../public/robots.txt'), robotsTxt);
 console.log('Generated robots.txt with allowed crawlers and sitemap reference');
+
+
+// 7. Generate static RSS feed at dist/blog/rss.xml and public/blog/rss.xml
+const blogDistDir = path.join(distDir, 'blog');
+if (!fs.existsSync(blogDistDir)) fs.mkdirSync(blogDistDir, { recursive: true });
+const publicBlogDir = path.resolve(__dirname, '../public/blog');
+if (!fs.existsSync(publicBlogDir)) fs.mkdirSync(publicBlogDir, { recursive: true });
+
+const staticRssXml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>LeakLens Weekly Security Blog</title>
+    <link>${siteUrl}/blog</link>
+    <description>Weekly verified security research and advisories on AI-assisted and vibe-coded applications.</description>
+    <language>en-us</language>
+    <atom:link href="${siteUrl}/blog/rss.xml" rel="self" type="application/rss+xml" />
+${blogPostsForSitemap
+  .map(
+    (p) => `    <item>
+      <title>${escapeAttr(p.title)}</title>
+      <link>${siteUrl}/blog/${p.slug}</link>
+      <guid isPermaLink="true">${siteUrl}/blog/${p.slug}</guid>
+      <pubDate>${new Date(p.lastmod).toUTCString()}</pubDate>
+      <description><![CDATA[${p.description || ''}]]></description>
+    </item>`
+  )
+  .join('\n')}
+  </channel>
+</rss>`;
+
+fs.writeFileSync(path.join(blogDistDir, 'rss.xml'), staticRssXml);
+fs.writeFileSync(path.join(publicBlogDir, 'rss.xml'), staticRssXml);
+console.log('Generated static RSS 2.0 feed at /blog/rss.xml');

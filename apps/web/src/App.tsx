@@ -8,6 +8,10 @@ import { supabase } from "./lib/supabase";
 const LoggedInApp = lazy(() =>
   import("./views/LoggedInApp").then((m) => ({ default: m.LoggedInApp }))
 );
+const BlogView = lazy(() =>
+  import("./views/BlogView").then((m) => ({ default: m.BlogView }))
+);
+
 const AuthScreen = lazy(() =>
   import("./views/AuthScreen").then((m) => ({ default: m.AuthScreen }))
 );
@@ -23,7 +27,8 @@ export type AppView =
   | "about_scanner"
   | "terms"
   | "privacy"
-  | "security";
+  | "security"
+  | "blog";
 
 export default function App() {
   const [view, setView] = useState<AppView>(() => {
@@ -35,8 +40,16 @@ export default function App() {
       if (path === "/terms") return "terms";
       if (path === "/privacy") return "privacy";
       if (path === "/security") return "security";
+      if (path === "/blog" || path.startsWith("/blog/")) return "blog";
     }
     return "marketing";
+  });
+  const [blogSlug, setBlogSlug] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const match = window.location.pathname.match(/^\/blog\/([^/]+)/);
+      if (match && match[1] && match[1] !== "rss.xml") return match[1];
+    }
+    return "";
   });
   const [verifyId, setVerifyId] = useState<string>(() => {
     if (typeof window !== "undefined") {
@@ -77,6 +90,10 @@ export default function App() {
         setView("privacy");
       } else if (path === "/security") {
         setView("security");
+      } else if (path === "/blog" || path.startsWith("/blog/")) {
+        const match = path.match(/^\/blog\/([^/]+)/);
+        setBlogSlug(match && match[1] && match[1] !== "rss.xml" ? match[1] : "");
+        setView("blog");
       } else if (!isLoggedIn) {
         setView("marketing");
       }
@@ -120,7 +137,8 @@ export default function App() {
           path.includes("/privacy") ||
           path.includes("/security") ||
           path.includes("/about-scanner") ||
-          path.includes("/badge-terms");
+          path.includes("/badge-terms") ||
+          path.includes("/blog");
         if (!isSpecialPage) {
           setView("app");
         }
@@ -209,6 +227,11 @@ export default function App() {
           onViewBadgeTerms={() => {
             setView("badge_terms");
           }}
+          onNavigateBlog={() => {
+            setView("blog");
+            window.history.pushState({}, "", "/blog");
+            window.scrollTo(0, 0);
+          }}
           onViewAboutScanner={() => {
             setView("about_scanner");
           }}
@@ -226,6 +249,21 @@ export default function App() {
             onViewHome={() => {
               setView("marketing");
               window.scrollTo(0, 0);
+            }}
+          />
+        </Suspense>
+      )}
+      {view === "blog" && (
+        <Suspense fallback={<div className="min-h-screen bg-[#07090E]" />}>
+          <BlogView
+            initialSlug={blogSlug}
+            onNavigateHome={() => {
+              setView("marketing");
+              window.history.pushState({}, "", "/");
+            }}
+            onNavigateCoverage={() => {
+              setView("marketing");
+              window.location.hash = "#coverage";
             }}
           />
         </Suspense>

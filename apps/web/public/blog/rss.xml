@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>LeakLens Weekly Security Blog</title>
+    <link>http://localhost:8443/blog</link>
+    <description>Weekly verified security research and advisories on AI-assisted and vibe-coded applications.</description>
+    <language>en-us</language>
+    <atom:link href="http://localhost:8443/blog/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>undefined</title>
+      <link>http://localhost:8443/blog/give-your-supabase-app-its-own-mcp-server-33617f</link>
+      <guid isPermaLink="true">http://localhost:8443/blog/give-your-supabase-app-its-own-mcp-server-33617f</guid>
+      <pubDate>Mon, 02 Nov 2026 16:58:57 GMT</pubDate>
+      <description><![CDATA[]]></description>
+    </item>
+    <item>
+      <title>undefined</title>
+      <link>http://localhost:8443/blog/evaluate-vercel-flags-from-another-project-without-sharing-s-8103dd</link>
+      <guid isPermaLink="true">http://localhost:8443/blog/evaluate-vercel-flags-from-another-project-without-sharing-s-8103dd</guid>
+      <pubDate>Mon, 02 Nov 2026 16:58:57 GMT</pubDate>
+      <description><![CDATA[]]></description>
+    </item>
+    <item>
+      <title>undefined</title>
+      <link>http://localhost:8443/blog/v0-now-reads-npm-credentials-from-shared-environment-variabl-8a23fc</link>
+      <guid isPermaLink="true">http://localhost:8443/blog/v0-now-reads-npm-credentials-from-shared-environment-variabl-8a23fc</guid>
+      <pubDate>Mon, 02 Nov 2026 16:58:58 GMT</pubDate>
+      <description><![CDATA[]]></description>
+    </item>
+    <item>
+      <title>undefined</title>
+      <link>http://localhost:8443/blog/security-vulnerabilities-across-the-internet-how-replit-is-p-6bc0b3</link>
+      <guid isPermaLink="true">http://localhost:8443/blog/security-vulnerabilities-across-the-internet-how-replit-is-p-6bc0b3</guid>
+      <pubDate>Mon, 02 Nov 2026 16:58:58 GMT</pubDate>
+      <description><![CDATA[]]></description>
+    </item>
+    <item>
+      <title>undefined</title>
+      <link>http://localhost:8443/blog/free-the-models-harness-design-at-the-frontier-44b869</link>
+      <guid isPermaLink="true">http://localhost:8443/blog/free-the-models-harness-design-at-the-frontier-44b869</guid>
+      <pubDate>Mon, 02 Nov 2026 16:58:58 GMT</pubDate>
+      <description><![CDATA[]]></description>
+    </item>
+    <item>
+      <title>undefined</title>
+      <link>http://localhost:8443/blog/how-gitguardian-secures-the-credential-layer-from-discovery-af6f9f</link>
+      <guid isPermaLink="true">http://localhost:8443/blog/how-gitguardian-secures-the-credential-layer-from-discovery-af6f9f</guid>
+      <pubDate>Mon, 02 Nov 2026 16:58:58 GMT</pubDate>
+      <description><![CDATA[]]></description>
+    </item>
+  </channel>
+</rss>

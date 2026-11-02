@@ -4,7 +4,10 @@ import { PrismaClient } from '@prisma/client'
 import { computeFindingFingerprint } from '@leaklens/shared'
 import { runScan as defaultRunScan } from './pipeline/engine'
 
+import { runWeeklyBlogPipeline } from './blog/pipeline'
+
 export const RUN_SCAN_JOB = 'run-scan'
+export const BLOG_WEEKLY_JOB = 'blog-weekly-pipeline'
 
 export interface RunScanJobData {
   scanId: string
@@ -260,5 +263,26 @@ export async function registerScanWorker(
     for (const job of jobList) {
       await processScanJob(job.data, prisma)
     }
+  })
+}
+
+/**
+ * Registers the pg-boss blog weekly pipeline worker and schedules Monday 06:00 UTC execution.
+ */
+export async function registerBlogWorker(
+  boss: PgBoss,
+  prismaClient?: PrismaClient,
+): Promise<void> {
+  const prisma = prismaClient || new PrismaClient()
+
+  try {
+    await boss.schedule(BLOG_WEEKLY_JOB, '0 6 * * 1', {})
+  } catch (err: any) {
+    console.warn('Notice: pg-boss schedule call for blog weekly job:', err.message)
+  }
+
+  await boss.work(BLOG_WEEKLY_JOB, async () => {
+    console.log('[pg-boss] Triggering scheduled weekly blog pipeline...')
+    await runWeeklyBlogPipeline(prisma)
   })
 }

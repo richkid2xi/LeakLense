@@ -36,3 +36,4 @@ export const faqs: [string, string][] = [
     "No. It means zero issues were identified in the specific checks we ran. We list exactly what we do and don't check so you know where the boundaries are.",
   ],
 ];
+

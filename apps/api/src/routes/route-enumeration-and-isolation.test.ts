@@ -48,6 +48,16 @@ function createMockPrisma() {
       create: vi.fn().mockResolvedValue({ id: 'audit-1' }),
       count: vi.fn().mockResolvedValue(0),
     },
+    blogPost: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+      groupBy: vi.fn().mockResolvedValue([]),
+      count: vi.fn().mockResolvedValue(0),
+    },
+    blogSource: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
   } as unknown as PrismaClient
 }
 
@@ -66,6 +76,9 @@ describe('API Route Enumeration & Deny-by-Default Security', () => {
     /^\/api\/stats/,
     /^\/badge\/[^/]+\.svg$/,
     /^\/badge\/verify\/[^/]+$/,
+    /^\/api\/public\/badges/,
+    /^\/api\/blog/,
+    /^\/blog/,
   ]
 
   // Enumerate registered routes from Express app router stack
@@ -82,8 +95,14 @@ describe('API Route Enumeration & Deny-by-Default Security', () => {
           }
         } else if (layer.name === 'router' && layer.handle?.stack) {
           // Mount path if regex match exists
-          const match = layer.regexp?.source?.match(/^\^\\?(\/[^$?\\/]*)/)
-          const mountPath = match && match[1] && match[1] !== '\\' ? match[1] : ''
+          let mountPath = ''
+          if (layer.regexp && !layer.regexp.fast_slash) {
+            const raw = layer.regexp.source || ''
+            const match = raw.match(/^\^((?:\\\/[a-zA-Z0-9_\-]+)+)/)
+            if (match && match[1]) {
+              mountPath = match[1].replace(/\\\//g, '/')
+            }
+          }
           extractRoutesFromStack(layer.handle.stack, prefix + mountPath)
         }
       }

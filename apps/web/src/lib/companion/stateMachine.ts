@@ -12,7 +12,7 @@ export type CompanionState =
   | "celebrating";
 
 export interface StateMachineContext {
-  route: "marketing" | "auth" | "app" | "verify" | "badge_terms" | "about_scanner";
+  route: "marketing" | "auth" | "app" | "verify" | "badge_terms" | "about_scanner" | "blog";
   screen?: string;
   isScanning: boolean;
   hasCriticalOrHigh: boolean;

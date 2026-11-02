@@ -23,6 +23,7 @@ export function MarketingView({
   onVerifyBadge,
   onViewBadgeTerms,
   onViewAboutScanner,
+  onNavigateBlog,
   initialVerifyOpen = false,
   initialVerifyQuery = "",
   initialLegalDoc = null,
@@ -35,6 +36,7 @@ export function MarketingView({
   onVerifyBadge?: (idOrDomain?: string) => void;
   onViewBadgeTerms?: () => void;
   onViewAboutScanner?: () => void;
+  onNavigateBlog?: () => void;
   initialVerifyOpen?: boolean;
   initialVerifyQuery?: string;
   initialLegalDoc?: LegalDocument | null;
@@ -267,6 +269,18 @@ export function MarketingView({
           </a>
           <a href="#safety" onClick={closeMenu}>
             Safety
+          </a>
+          <a
+            href="/blog"
+            onClick={(e) => {
+              closeMenu();
+              if (onNavigateBlog) {
+                e.preventDefault();
+                onNavigateBlog();
+              }
+            }}
+          >
+            Blog
           </a>
           {showBadgeSection && (
             <a href="#badge" onClick={closeMenu}>
@@ -527,6 +541,7 @@ export function MarketingView({
             <a href="#findings">What we find</a>
             <a href="#coverage">Coverage</a>
             <a href="#safety">Safety</a>
+            <a href="/blog" className="footer-blog-link" onClick={(e) => { if (onNavigateBlog) { e.preventDefault(); onNavigateBlog(); } }}>Blog</a>
             {showBadgeSection && <a href="#badge">Badges</a>}
           </div>
           <div>
@@ -557,6 +572,9 @@ export function MarketingView({
             <button type="button" className="footer-link-btn" onClick={() => setLegalDocument("disclosure")}>
               Security & disclosure
             </button>
+            <a href="/blog/rss.xml" target="_blank" rel="noopener noreferrer" className="footer-link-btn" style={{ textDecoration: 'none', display: 'inline-block' }}>
+              RSS Feed
+            </a>
           </div>
           <div>
             <MicroLabel>SUPPORT</MicroLabel>

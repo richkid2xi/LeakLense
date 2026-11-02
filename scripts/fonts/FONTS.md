@@ -25,3 +25,4 @@ All fonts used for static Open Graph (OG) image generation are open-source fonts
 
 ## Build Isolation
 OG image rendering operates with `loadSystemFonts: false` in `@resvg/resvg-js`, ensuring zero dependency on host OS fonts and guaranteed reproducible output across Windows, macOS, and Linux CI runners.
+

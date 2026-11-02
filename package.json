@@ -12,6 +12,8 @@
     "typecheck": "pnpm --recursive run typecheck",
     "test": "pnpm --recursive run test",
     "scan:secrets": "pnpm --filter @leaklens/api exec tsx ../../scripts/scan-repo-for-secrets.ts",
+    "blog:unpublish": "pnpm --filter @leaklens/api exec tsx ../../scripts/unpublish-blog-post.ts",
+    "blog:pipeline": "pnpm --filter @leaklens/api exec tsx ../../scripts/run-blog-pipeline.ts",
     "perf:seed": "pnpm --filter @leaklens/api exec tsx ../../scripts/perf-seed.ts",
     "perf:api": "node scripts/perf-benchmark.mjs",
     "perf:web": "node scripts/perf-web.mjs",

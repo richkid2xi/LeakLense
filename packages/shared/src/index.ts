@@ -12,3 +12,4 @@ export * from "./fingerprint";
 export * from "./comparison";
 export * from "./scoring";
 export * from "./badge";
+export * from "./blog";

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROUTE_SEO, NOT_FOUND_META, getPageHeadTags } from './constants/seo';
+import { ROUTE_SEO, getPageHeadTags } from './constants/seo';
 import {
   SITE_URL,
   PUBLIC_STATIC_ROUTES,
@@ -342,3 +342,4 @@ describe('Pre-rendered Raw HTML Verification (No JavaScript Required)', () => {
     expect(html).toContain('content="noindex, nofollow"');
   });
 });
+
