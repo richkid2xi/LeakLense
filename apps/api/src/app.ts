@@ -72,7 +72,25 @@ export function createApp(options: AppOptions = {}): Express {
     }),
   )
 
-  // 4. Structured Request Logging with Request ID and Secret Scrubbing
+  // 4. Server-Timing Header (Non-production diagnostics)
+  if (process.env.NODE_ENV !== 'production') {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      const startTime = performance.now()
+      res.on('finish', () => {
+        const duration = (performance.now() - startTime).toFixed(1)
+        try {
+          if (!res.headersSent) {
+            res.setHeader('Server-Timing', `total;dur=${duration}`)
+          }
+        } catch {
+          // ignore if headers already committed
+        }
+      })
+      next()
+    })
+  }
+
+  // 5. Structured Request Logging with Request ID and Secret Scrubbing
   app.use(requestLogger)
 
   // 5. JSON Body Limit (64kb) and Content-Type Enforcement

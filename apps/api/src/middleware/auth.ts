@@ -1,3 +1,4 @@
+const userUpsertCache = new Map<string, number>();
 import { Request, Response, NextFunction } from "express";
 import { User } from "@leaklens/shared";
 import { getPrismaClient } from "../db";
@@ -86,33 +87,41 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
   req.user = resolvedUser;
 
-  // 4. Ensure user exists in Postgres database and check DB suspension
-  try {
-    const prisma = getPrismaClient();
-    const dbUser = await prisma.user.upsert({
-      where: { id: resolvedUser.id },
-      create: {
-        id: resolvedUser.id,
-        email: resolvedUser.email,
-        name: resolvedUser.name,
-        role: resolvedUser.role,
-      },
-      update: {
-        email: resolvedUser.email,
-        name: resolvedUser.name,
-      },
-    });
+  // Private Cache-Control for all authenticated responses
+  res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
 
-    if (dbUser.role === "suspended") {
-      res.status(403).json({
-        error: "ACCOUNT_SUSPENDED",
-        message: "Your account has been suspended.",
+  // 4. Ensure user exists in Postgres database with 60s in-memory sync cache
+  // Eliminates redundant DB upsert roundtrips on back-to-back API calls
+  const cachedExpiry = userUpsertCache.get(resolvedUser.id);
+  if (!cachedExpiry || cachedExpiry < Date.now()) {
+    try {
+      const prisma = getPrismaClient();
+      const dbUser = await prisma.user.upsert({
+        where: { id: resolvedUser.id },
+        create: {
+          id: resolvedUser.id,
+          email: resolvedUser.email,
+          name: resolvedUser.name,
+          role: resolvedUser.role,
+        },
+        update: {
+          email: resolvedUser.email,
+          name: resolvedUser.name,
+        },
       });
-      return;
-    }
-  } catch (err) {
-    if (process.env.NODE_ENV === "production") {
-      console.error("Failed to sync user record with Postgres:", err);
+
+      if (dbUser.role === "suspended") {
+        res.status(403).json({
+          error: "ACCOUNT_SUSPENDED",
+          message: "Your account has been suspended.",
+        });
+        return;
+      }
+      userUpsertCache.set(resolvedUser.id, Date.now() + 60000);
+    } catch (err) {
+      if (process.env.NODE_ENV === "production") {
+        console.error("Failed to sync user record with Postgres:", err);
+      }
     }
   }
 
