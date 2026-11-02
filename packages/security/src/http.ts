@@ -1,3 +1,4 @@
+import zlib from "node:zlib";
 import { Agent, request as undiciRequest } from "undici";
 import {
   assertAllowedUrl,
@@ -138,8 +139,10 @@ async function throttleDerivedHost(hostname: string): Promise<void> {
  * 3. DNS rebinding prevention: pins TCP connection directly to the validated IP
  * 4. Redirect control: follows redirects manually, re-checking SSRF & scope on every hop
  * 5. Size limits: streams response and aborts immediately if maxResponseBytes is exceeded
- * 6. Timeout: hard timeout abort
- * 7. Identification: sends official LeakLens scanner User-Agent
+ * 6. Decompression bomb protection: bounds decompressed gzip/brotli stream to maxResponseBytes
+ * 7. Header size limits: bounds total response header size to 16 KB
+ * 8. Timeout: hard timeout abort including slow-drip protection
+ * 9. Identification: sends official LeakLens scanner User-Agent
  */
 export async function safeFetchText(
   input: string,
@@ -192,7 +195,22 @@ export async function safeFetchText(
         headers: headersRecord,
       });
 
-      // Handle redirects manually
+      // 1. Cap total response header size (max 16 KB)
+      let totalHeaderBytes = 0;
+      for (const [k, v] of Object.entries(response.headers)) {
+        totalHeaderBytes += k.length + (Array.isArray(v) ? v.join("").length : v?.length || 0);
+      }
+      if (totalHeaderBytes > 16384) {
+        controller.abort();
+        await response.body.dump();
+        throw new ResponseTruncatedError(
+          `Response headers (${totalHeaderBytes} bytes) exceeded maximum allowed limit of 16 KB.`,
+          totalHeaderBytes,
+          16384
+        );
+      }
+
+      // 2. Handle redirects manually
       if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
         const locationHeader = response.headers["location"];
         const location = Array.isArray(locationHeader) ? locationHeader[0] : locationHeader;
@@ -205,7 +223,7 @@ export async function safeFetchText(
         continue;
       }
 
-      // Check declared content length header
+      // 3. Check declared content length header
       const rawLength = response.headers["content-length"];
       const declaredLength = Number(Array.isArray(rawLength) ? rawLength[0] : rawLength || 0);
       if (declaredLength > limits.maxResponseBytes) {
@@ -217,18 +235,32 @@ export async function safeFetchText(
         );
       }
 
-      // Read response stream with strict byte counting
+      // 4. Setup decompressed stream (gzip / brotli bomb guard)
+      const contentEncoding = String(response.headers["content-encoding"] || "").toLowerCase();
+      let stream: NodeJS.ReadableStream = response.body;
+
+      if (contentEncoding.includes("gzip") || contentEncoding.includes("deflate")) {
+        const gunzip = zlib.createGunzip();
+        gunzip.on("error", () => controller.abort());
+        stream = response.body.pipe(gunzip);
+      } else if (contentEncoding.includes("br")) {
+        const brotli = zlib.createBrotliDecompress();
+        brotli.on("error", () => controller.abort());
+        stream = response.body.pipe(brotli);
+      }
+
+      // Read response stream with strict byte counting (caps decompressed bytes)
       const chunks: Buffer[] = [];
       let totalBytes = 0;
 
-      for await (const chunk of response.body) {
+      for await (const chunk of stream) {
         const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         totalBytes += buf.byteLength;
 
         if (totalBytes > limits.maxResponseBytes) {
           controller.abort();
           throw new ResponseTruncatedError(
-            `Response stream exceeded limit of ${limits.maxResponseBytes} bytes.`,
+            `Decompressed response exceeded limit of ${limits.maxResponseBytes} bytes.`,
             totalBytes,
             limits.maxResponseBytes
           );
@@ -289,40 +321,33 @@ export async function safeFetchDerivedTarget(
 ): Promise<SafeResponse> {
   const method = options.method || "GET";
 
-  // Strict method and endpoint validation
-  const parsedUrl = new URL(input.includes("://") ? input : `https://${input}`);
-  if (method === "POST") {
-    if (!parsedUrl.pathname.includes("/storage/v1/object/list/")) {
-      throw new UnsafeTargetError(
-        "Only Supabase storage object list POST requests are authorized on derived targets."
-      );
+  // Enforce method constraints: only GET/HEAD allowed, except POST allowed strictly for storage list probe
+  if (method !== "GET" && method !== "HEAD") {
+    const isSupabaseStorageList =
+      method === "POST" &&
+      options.expectedProvider === "supabase" &&
+      input.includes("/storage/v1/object/list/");
+    if (!isSupabaseStorageList) {
+      throw new UnsafeTargetError(`Method ${method} is not permitted for derived target probes.`);
     }
-  } else if (method !== "GET" && method !== "HEAD") {
-    throw new UnsafeTargetError(
-      `Method '${method}' is not permitted on derived targets. Only read-only GET/HEAD and storage list POST are allowed.`
-    );
   }
 
   let targetUrl: URL;
-  let resolvedAddresses: ResolvedAddress[] = [];
-  let provider: DerivedProvider = "supabase";
+  let pinnedIp: ResolvedAddress;
 
   if (options.bypassSsrfForTesting) {
-    targetUrl = parsedUrl;
-    resolvedAddresses = [{ address: "127.0.0.1", family: 4 }];
-    provider = options.expectedProvider || "supabase";
+    targetUrl = new URL(input);
+    pinnedIp = { address: "127.0.0.1", family: 4 };
   } else {
-    const check = await assertAllowedDerivedTarget(input, options.expectedProvider);
-    targetUrl = check.url;
-    resolvedAddresses = check.resolvedAddresses;
-    provider = check.provider;
+    const validated = await assertAllowedDerivedTarget(input, options.expectedProvider);
+    targetUrl = validated.url;
+    pinnedIp = validated.resolvedAddresses[0]!;
   }
 
-  // Enforce 6 requests per second ceiling per derived host
+  // Enforce rate ceiling (max 6 req/s per derived host)
   await throttleDerivedHost(targetUrl.hostname);
 
-  const pinnedIp = resolvedAddresses[0]!;
-  const dispatcher = options.customDispatcher ?? createPinnedAgent(pinnedIp);
+  const dispatcher = options.customDispatcher || createPinnedAgent(pinnedIp);
 
   const controller = new AbortController();
   let timedOut = false;
@@ -331,19 +356,19 @@ export async function safeFetchDerivedTarget(
     controller.abort();
   }, limits.requestTimeoutMs);
 
-  const headersRecord: Record<string, string> = {
-    "user-agent": SCANNER_USER_AGENT,
-    accept: "application/json,text/plain,application/xml;q=0.9,*/*;q=0.1",
-    host: targetUrl.host,
-  };
-
-  if (options.headers) {
-    for (const [key, val] of Object.entries(options.headers)) {
-      if (typeof val === "string") headersRecord[key.toLowerCase()] = val;
-    }
-  }
-
   try {
+    const headersRecord: Record<string, string> = {
+      "user-agent": SCANNER_USER_AGENT,
+      accept: "application/json,text/plain,*/*",
+      host: targetUrl.host,
+    };
+
+    if (options.headers) {
+      for (const [key, val] of Object.entries(options.headers)) {
+        headersRecord[key.toLowerCase()] = val;
+      }
+    }
+
     const response = await undiciRequest(targetUrl.toString(), {
       method,
       dispatcher,
@@ -352,44 +377,65 @@ export async function safeFetchDerivedTarget(
       body: options.body,
     });
 
-    const timestamp = new Date().toISOString();
-
-    // Audit logging callback
-    if (options.auditLogger) {
-      try {
-        await options.auditLogger({
-          url: targetUrl.toString(),
-          method,
-          status: response.statusCode,
-          timestamp,
-          derivedHost: targetUrl.hostname,
-          provider,
-        });
-      } catch {
-        // Audit logger errors do not fail the request
-      }
-    }
-
-    // Abort and report on 429
+    // Check rate limit status
     if (response.statusCode === 429) {
       await response.body.dump();
-      throw new RateLimitedError(
-        `Derived target '${targetUrl.hostname}' responded with HTTP 429 Too Many Requests.`
+      throw new RateLimitedError();
+    }
+
+    // Header size limit
+    let totalHeaderBytes = 0;
+    for (const [k, v] of Object.entries(response.headers)) {
+      totalHeaderBytes += k.length + (Array.isArray(v) ? v.join("").length : v?.length || 0);
+    }
+    if (totalHeaderBytes > 16384) {
+      controller.abort();
+      await response.body.dump();
+      throw new ResponseTruncatedError(
+        `Response headers from derived target exceeded limit of 16 KB.`,
+        totalHeaderBytes,
+        16384
       );
+    }
+
+    // Check declared content length header
+    const rawLength = response.headers["content-length"];
+    const declaredLength = Number(Array.isArray(rawLength) ? rawLength[0] : rawLength || 0);
+    if (declaredLength > limits.maxResponseBytes) {
+      await response.body.dump();
+      throw new ResponseTruncatedError(
+        `Response declared size (${declaredLength} bytes) exceeds limit of ${limits.maxResponseBytes} bytes.`,
+        declaredLength,
+        limits.maxResponseBytes
+      );
+    }
+
+    // Handle decompressing derived streams
+    const contentEncoding = String(response.headers["content-encoding"] || "").toLowerCase();
+    let stream: NodeJS.ReadableStream = response.body;
+
+    if (contentEncoding.includes("gzip") || contentEncoding.includes("deflate")) {
+      const gunzip = zlib.createGunzip();
+      gunzip.on("error", () => controller.abort());
+      stream = response.body.pipe(gunzip);
+    } else if (contentEncoding.includes("br")) {
+      const brotli = zlib.createBrotliDecompress();
+      brotli.on("error", () => controller.abort());
+      stream = response.body.pipe(brotli);
     }
 
     // Stream and limit response body
     const chunks: Buffer[] = [];
     let totalBytes = 0;
 
-    for await (const chunk of response.body) {
+    for await (const chunk of stream) {
       const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       totalBytes += buf.byteLength;
 
       if (totalBytes > limits.maxResponseBytes) {
         controller.abort();
         throw new ResponseTruncatedError(
-          `Response stream from derived target exceeded limit of ${limits.maxResponseBytes} bytes.`,
+          `Decompressed response from derived target exceeded limit of ${limits.maxResponseBytes} bytes.`,
           totalBytes,
           limits.maxResponseBytes
         );
@@ -430,44 +476,34 @@ export async function safeFetchDerivedTarget(
   }
 }
 
-/**
- * Helper to determine if an error was caused by response truncation, network timeout, or rate limiting,
- * so scanning pipelines can report `could_not_test` instead of `passed`.
- */
 export function isTruncatedOrTimeout(error: unknown): {
   isTruncated: boolean;
   isTimeout: boolean;
-  isRateLimited: boolean;
-  reason: string;
+  reason?: string;
 } {
   if (error instanceof ResponseTruncatedError) {
     return {
       isTruncated: true,
       isTimeout: false,
-      isRateLimited: false,
-      reason: `Response exceeded configured size limit (${error.message})`,
+      reason: `Response exceeded limit of ${error.limit} bytes (${error.bytesRead} bytes read)`,
     };
   }
   if (error instanceof RequestTimeoutError) {
     return {
       isTruncated: false,
       isTimeout: true,
-      isRateLimited: false,
-      reason: `Request timed out (${error.message})`,
+      reason: `Request timed out after ${error.timeoutMs}ms`,
     };
   }
-  if (error instanceof RateLimitedError) {
+  if (error instanceof Error) {
     return {
       isTruncated: false,
       isTimeout: false,
-      isRateLimited: true,
       reason: error.message,
     };
   }
   return {
     isTruncated: false,
     isTimeout: false,
-    isRateLimited: false,
-    reason: error instanceof Error ? error.message : "Unknown request error",
   };
 }

@@ -72,9 +72,39 @@ export async function runScan(
 
   // 1. Fetch primary target page
   await options.onProgress?.('Fetching app', 0)
-  const page = await fetcher(target, verifiedHostname, limits)
-  bytesRead += page.bytes
-  requestsMade += 1
+  let page: SafeResponse
+  try {
+    page = await fetcher(target, verifiedHostname, limits)
+    bytesRead += page.bytes
+    requestsMade += 1
+  } catch (err: unknown) {
+    const errorInfo = isTruncatedOrTimeout(err)
+    for (const detector of ALL_DETECTORS) {
+      checks.push({
+        id: detector.id,
+        checkId: detector.id,
+        label: detector.title,
+        title: detector.title,
+        status: 'could_not_test',
+        reason: errorInfo.reason || 'Target could not be tested: page fetch failed',
+      })
+    }
+    return {
+      target,
+      detectedStack: [],
+      checks,
+      findings: [],
+      exposureScore: 100,
+      scoreVersion: SCORE_VERSION,
+      startedAt,
+      completedAt: new Date().toISOString(),
+      metrics: {
+        assetsFetched: 0,
+        bytesRead,
+        requestsMade,
+      },
+    }
+  }
 
   // 2. Discover JavaScript assets and dynamic chunks scope-locked to verifiedHostname
   await options.onProgress?.('Reading bundle', 1)
