@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { User } from "@leaklens/shared";
 import { getPrismaClient } from "../db";
+import { verifySupabaseJwt } from "../modules/auth/jwt";
 
 // Extend Express Request type to include authenticated user
 declare global {
@@ -14,9 +15,9 @@ declare global {
 /**
  * Auth Middleware
  *
- * Validates Supabase Auth JWT from Authorization header when present,
- * or falls back to test/development session in dev mode.
- * Automatically provisions the user record in Postgres via Prisma.
+ * Validates Supabase Auth JWT cryptographically against JWKS / secret,
+ * checks algorithm allowlists and expiry, checks user suspension,
+ * and provisions the user record in Postgres via Prisma.
  */
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers.authorization;
@@ -25,45 +26,41 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
   let resolvedUser: User | null = null;
 
-  // 1. If Bearer token is provided and Supabase URL is configured, verify with Supabase Auth
-  if (token && supabaseUrl) {
+  // 1. If Bearer token is provided, cryptographically verify it with JWKS / secret
+  if (token) {
     try {
-      const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          apikey: process.env.SUPABASE_ANON_KEY || "",
-        },
+      const verified = await verifySupabaseJwt(token, { supabaseUrl });
+      const { payload } = verified;
+      resolvedUser = {
+        id: payload.sub,
+        email: payload.email || `${payload.sub}@user.leaklens.com`,
+        name: payload.user_metadata?.full_name || payload.user_metadata?.name || null,
+        role: payload.app_metadata?.role || payload.role || "user",
+        emailVerified: Boolean(payload.email_confirmed_at),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+    } catch (err: any) {
+      // Signature or claim verification failed — immediately reject with 401
+      res.status(401).json({
+        error: "INVALID_TOKEN",
+        message: err.message || "Invalid authentication token.",
       });
-
-      if (response.ok) {
-        const sbUser = await response.json();
-        resolvedUser = {
-          id: sbUser.id,
-          email: sbUser.email || `${sbUser.id}@user.leaklens.com`,
-          name: sbUser.user_metadata?.full_name || sbUser.user_metadata?.name || null,
-          role: sbUser.app_metadata?.role || "user",
-          emailVerified: Boolean(sbUser.email_confirmed_at),
-          createdAt: new Date(sbUser.created_at || Date.now()),
-          updatedAt: new Date(sbUser.updated_at || Date.now()),
-        };
-      }
-    } catch (err) {
-      console.warn("Failed to verify token with Supabase:", err);
+      return;
     }
   }
 
-  // 2. Reject unauthenticated requests in production or when no test/dev credentials are provided
-  if (
-    !resolvedUser &&
-    (process.env.NODE_ENV === "production" ||
-      (!req.headers["x-test-user-id"] && process.env.NODE_ENV !== "development"))
-  ) {
-    res.status(401).json({ error: "Authentication required" });
-    return;
-  }
-
-  // 3. Fallback to mock session for development/testing if test user provided or in development mode
+  // 2. Reject unauthenticated requests in production or when no test credentials provided
   if (!resolvedUser) {
+    if (
+      process.env.NODE_ENV === "production" ||
+      (!req.headers["x-test-user-id"] && process.env.NODE_ENV !== "development")
+    ) {
+      res.status(401).json({ error: "Authentication required" });
+      return;
+    }
+
+    // Fallback for local development or test suites with x-test-user-id
     const mockUserId = (req.headers["x-test-user-id"] as string) || "00000000-0000-0000-0000-000000000001";
     const mockEmailVerified = req.headers["x-test-email-verified"] !== "false";
 
@@ -78,12 +75,21 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     };
   }
 
+  // 3. Enforce Per-User Suspension Kill Switch (Item 8)
+  if ((resolvedUser as any).role === "suspended" || (resolvedUser as any).suspended === true) {
+    res.status(403).json({
+      error: "ACCOUNT_SUSPENDED",
+      message: "Your account has been suspended.",
+    });
+    return;
+  }
+
   req.user = resolvedUser;
 
-  // 4. Ensure user exists in Postgres database
+  // 4. Ensure user exists in Postgres database and check DB suspension
   try {
     const prisma = getPrismaClient();
-    await prisma.user.upsert({
+    const dbUser = await prisma.user.upsert({
       where: { id: resolvedUser.id },
       create: {
         id: resolvedUser.id,
@@ -96,8 +102,15 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
         name: resolvedUser.name,
       },
     });
+
+    if (dbUser.role === "suspended") {
+      res.status(403).json({
+        error: "ACCOUNT_SUSPENDED",
+        message: "Your account has been suspended.",
+      });
+      return;
+    }
   } catch (err) {
-    // Non-blocking in mock/offline mode
     if (process.env.NODE_ENV === "production") {
       console.error("Failed to sync user record with Postgres:", err);
     }

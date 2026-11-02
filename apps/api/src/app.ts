@@ -1,4 +1,4 @@
-import express, { Express, Request, Response } from 'express'
+import express, { Express, Request, Response, NextFunction } from 'express'
 import cors from 'cors'
 import type { PrismaClient } from '@prisma/client'
 import { healthRouter } from './routes/health'
@@ -10,6 +10,7 @@ import { createBadgesRouter } from './routes/badges'
 import { requireAuth } from './middleware/auth'
 import { rateLimit } from './middleware/rateLimit'
 import { errorHandler } from './middleware/errors'
+import { requestLogger } from './middleware/logging'
 
 export interface AppOptions {
   prisma?: PrismaClient
@@ -19,23 +20,95 @@ export interface AppOptions {
 export function createApp(options: AppOptions = {}): Express {
   const app = express()
 
-  app.use(cors())
-  app.use(express.json({ limit: '64kb' }))
+  // 1. Proxy Trust Configuration for Railway Edge Proxies
+  // Trust single upstream hop so X-Forwarded-For cannot be client-spoofed
+  app.set('trust proxy', 1)
 
-  // Global rate limiter per IP: 120 req / minute
+  // 2. Security Headers (Explicit Helmet configuration without extra dependencies)
+  app.disable('x-powered-by')
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.removeHeader('X-Powered-By')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('X-Frame-Options', 'DENY')
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+    if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+      res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload')
+    }
+    next()
+  })
+
+  // 3. Strict CORS with Exact Origin Allowlist (No Wildcards, No Reflected Origins)
+  const allowedOrigins = process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim())
+    : [
+        'http://localhost:3000',
+        'http://localhost:5173',
+        'https://leaklens.com',
+        'https://www.leaklens.com',
+      ]
+
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        // Allow non-browser agents (cURL, mobile apps, health checks) with no Origin header
+        if (!origin) return callback(null, true)
+        if (allowedOrigins.includes(origin)) {
+          return callback(null, true)
+        }
+        return callback(new Error('CORS origin not allowed'))
+      },
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-Requested-With',
+        'x-test-user-id',
+        'x-test-email-verified',
+        'x-request-id',
+      ],
+    }),
+  )
+
+  // 4. Structured Request Logging with Request ID and Secret Scrubbing
+  app.use(requestLogger)
+
+  // 5. JSON Body Limit (64kb) and Content-Type Enforcement
+  app.use(express.json({ limit: '64kb' }))
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (
+      ['POST', 'PUT', 'PATCH'].includes(req.method) &&
+      req.headers['content-length'] &&
+      Number(req.headers['content-length']) > 0
+    ) {
+      const contentType = req.headers['content-type'] || ''
+      if (!contentType.includes('application/json')) {
+        res.status(415).json({
+          error: 'UNSUPPORTED_MEDIA_TYPE',
+          message: 'Content-Type must be application/json',
+        })
+        return
+      }
+    }
+    next()
+  })
+
+  // 6. Global Rate Limiter per IP: 120 req / minute
   app.use(rateLimit({ maxRequests: 120, windowMs: 60 * 1000 }))
 
-  // Public health check routes
+  // 7. Public Routes Allowlist (No authentication required)
   app.use(healthRouter)
   app.use('/api', healthRouter)
 
-  // Public badge routes (No auth, no cookies, no Set-Cookie header)
   const publicBadgesRouter = createPublicBadgesRouter(options.prisma)
   app.use(publicBadgesRouter)
 
-  // Authenticated routes
+  // 8. Deny by Default: Authentication Middleware for all subsequent routes
   app.use(requireAuth)
 
+  // 9. Authenticated Routers
   const domainsRouter = createDomainsRouter(options.prisma)
   const scansRouter = createScansRouter(options.prisma, options.scanEnqueuer)
   const findingsRouter = createFindingsRouter(options.prisma)
@@ -53,12 +126,12 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(badgesRouter)
   app.use('/api', badgesRouter)
 
-  // 404 handler
+  // 10. 404 Handler for Unmatched Routes
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: 'Route not found' })
   })
 
-  // Global error handler
+  // 11. Global Error Handler (Never leaks internal stack traces)
   app.use(errorHandler)
 
   return app
