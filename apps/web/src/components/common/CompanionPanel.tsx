@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MaterialIcon } from "./MaterialIcon";
 import { companionController, type ContextualAction, type ExplanationResult } from "../../lib/companion/controller";
+import { Tooltip } from "./Tooltip";
 
 export interface CompanionPanelProps {
   contextMessage: string;
@@ -114,21 +115,21 @@ export function CompanionPanel({
             className="companion-icon-btn companion-hush-btn"
             onClick={onToggleMute}
             aria-label={isMuted ? "Unmute companion" : "Hush companion"}
-            title={isMuted ? "Unmute" : "Hush"}
           >
             <MaterialIcon>{isMuted ? "volume_off" : "volume_up"}</MaterialIcon>
             <span className="companion-hush-text">{isMuted ? "Hushed" : "Hush"}</span>
           </button>
-          <button
-            type="button"
-            ref={closeBtnRef}
-            className="companion-icon-btn companion-close-btn"
-            onClick={onClose}
-            aria-label="Close companion panel"
-            title="Close"
-          >
-            <MaterialIcon>close</MaterialIcon>
-          </button>
+          <Tooltip tooltipId="companion_close" side="top">
+            <button
+              type="button"
+              ref={closeBtnRef}
+              className="companion-icon-btn companion-close-btn"
+              onClick={onClose}
+              aria-label="Close companion panel"
+            >
+              <MaterialIcon>close</MaterialIcon>
+            </button>
+          </Tooltip>
         </div>
       </div>
 

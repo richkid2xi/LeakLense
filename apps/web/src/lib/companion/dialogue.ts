@@ -334,7 +334,11 @@ export class DialogueEngine {
   private recentLineIds: string[] = [];
   private readonly maxRecentHistory = 10;
 
-  public pickLine(event: CompanionEventKey, payload: unknown, context: DialogueContext): DialogueLine | null {
+  public pickLine(
+    event: CompanionEventKey,
+    payload: unknown,
+    context: DialogueContext
+  ): DialogueLine | null {
     return this.selectLineForEvent(event, payload, context);
   }
 

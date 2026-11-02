@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Arrow, MaterialIcon } from "../common/MaterialIcon";
 import { MicroLabel } from "../common/MicroLabel";
 import { CustomDropdown } from "../common/CustomDropdown";
+import { Tooltip } from "../common/Tooltip";
 import { generateBadgeSvg } from "@leaklens/shared";
 import * as api from "../../lib/api";
 import type { UiBadgeDetail } from "../../lib/api";
@@ -167,9 +168,11 @@ export function BadgePanel({
         <div className="modal badge-modal" onMouseDown={(e) => e.stopPropagation()}>
           <div className="modal-top">
             <MicroLabel>VERIFIED APPS / {hostname.toUpperCase()} / BADGE</MicroLabel>
-            <button className="icon-button" onClick={onClose} aria-label="Close badge panel">
-              <MaterialIcon>close</MaterialIcon>
-            </button>
+            <Tooltip tooltipId="badge_panel_close" side="left">
+              <button className="icon-button" onClick={onClose} aria-label="Close badge panel">
+                <MaterialIcon>close</MaterialIcon>
+              </button>
+            </Tooltip>
           </div>
           <div style={{ padding: "48px 24px", textAlign: "center" }}>
             {loadTimedOut ? (
@@ -222,9 +225,11 @@ export function BadgePanel({
       <div className="modal badge-modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-top">
           <MicroLabel>VERIFIED APPS / {hostname.toUpperCase()} / BADGE</MicroLabel>
-          <button className="icon-button" onClick={onClose} aria-label="Close badge panel">
-            <MaterialIcon>close</MaterialIcon>
-          </button>
+          <Tooltip tooltipId="badge_panel_close" side="left">
+            <button className="icon-button" onClick={onClose} aria-label="Close badge panel">
+              <MaterialIcon>close</MaterialIcon>
+            </button>
+          </Tooltip>
         </div>
 
         <div className="badge-panel-header">

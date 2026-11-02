@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { MaterialIcon } from "./MaterialIcon";
 import { companionController, type ControllerSnapshot } from "../../lib/companion/controller";
 import { CompanionPanel } from "./CompanionPanel";
+import { Tooltip } from "./Tooltip";
 
 export interface CompanionProps {
   message?: string;
@@ -129,24 +130,26 @@ export function Companion({ message, onNavigateCoverage }: CompanionProps) {
           aria-atomic="true"
         >
           <div className="companion-note-header">
-            <button
-              type="button"
-              className="companion-icon-btn"
-              onClick={() => companionController.toggleMute()}
-              aria-label={snapshot.isMuted ? "Unmute companion" : "Hush companion"}
-              title={snapshot.isMuted ? "Unmute" : "Hush"}
-            >
-              <MaterialIcon>{snapshot.isMuted ? "volume_off" : "volume_up"}</MaterialIcon>
-            </button>
-            <button
-              type="button"
-              className="companion-icon-btn"
-              onClick={() => companionController.dismissSpeech()}
-              aria-label="Dismiss message"
-              title="Dismiss"
-            >
-              <MaterialIcon>close</MaterialIcon>
-            </button>
+            <Tooltip tooltipId={snapshot.isMuted ? "companion_unmute" : "companion_hush"} side="top">
+              <button
+                type="button"
+                className="companion-icon-btn"
+                onClick={() => companionController.toggleMute()}
+                aria-label={snapshot.isMuted ? "Unmute companion" : "Hush companion"}
+              >
+                <MaterialIcon>{snapshot.isMuted ? "volume_off" : "volume_up"}</MaterialIcon>
+              </button>
+            </Tooltip>
+            <Tooltip tooltipId="companion_dismiss" side="top">
+              <button
+                type="button"
+                className="companion-icon-btn"
+                onClick={() => companionController.dismissSpeech()}
+                aria-label="Dismiss message"
+              >
+                <MaterialIcon>close</MaterialIcon>
+              </button>
+            </Tooltip>
           </div>
 
           <p>{activeText}</p>
@@ -169,20 +172,21 @@ export function Companion({ message, onNavigateCoverage }: CompanionProps) {
       )}
 
       {/* Floating Launcher Button */}
-      <button
-        ref={launcherRef}
-        type="button"
-        className={`companion-bot companion-bot--${snapshot.state}`}
-        onClick={handleBotClick}
-        onKeyDown={handleKeyDown}
-        aria-expanded={snapshot.isPanelOpen}
-        aria-controls="companion-panel"
-        aria-label={`LeakLens companion (${snapshot.state}). Click to toggle assistant panel.`}
-        title={snapshot.isPanelOpen ? "Close companion panel" : `Companion: ${snapshot.state}`}
-      >
-        <MaterialIcon className="companion-launcher-icon">{getIconForState()}</MaterialIcon>
-        {snapshot.hasUnreadTip && <i className="companion-dot-active" aria-hidden="true" />}
-      </button>
+      <Tooltip tooltipId={snapshot.isPanelOpen ? "companion_close" : "companion_launcher"} side="left">
+        <button
+          ref={launcherRef}
+          type="button"
+          className={`companion-bot companion-bot--${snapshot.state}`}
+          onClick={handleBotClick}
+          onKeyDown={handleKeyDown}
+          aria-expanded={snapshot.isPanelOpen}
+          aria-controls="companion-panel"
+          aria-label={`LeakLens companion (${snapshot.state}). Click to toggle assistant panel.`}
+        >
+          <MaterialIcon className="companion-launcher-icon">{getIconForState()}</MaterialIcon>
+          {snapshot.hasUnreadTip && <i className="companion-dot-active" aria-hidden="true" />}
+        </button>
+      </Tooltip>
     </div>
   );
 }

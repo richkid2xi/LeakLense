@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { MaterialIcon } from "./MaterialIcon";
+import { Tooltip } from "./Tooltip";
 
 export interface NavbarProps {
   activeRoute?: "home" | "blog" | "coverage";
@@ -184,19 +185,20 @@ export function Navbar({
         </a>
 
         {isLoggedIn ? (
-          <button
-            type="button"
-            className="nav-avatar-btn"
-            onClick={() => {
-              closeMenu();
-              onGoToApp?.();
-            }}
-            title={`Signed in as ${user?.name || user?.email || "User"} — Go to Dashboard`}
-            aria-label="User Account"
-          >
-            <span className="nav-avatar-circle">{userInitials}</span>
-            <span className="nav-avatar-name">{user?.name || "Dashboard"}</span>
-          </button>
+          <Tooltip tooltipId="nav_account" side="bottom">
+            <button
+              type="button"
+              className="nav-avatar-btn"
+              onClick={() => {
+                closeMenu();
+                onGoToApp?.();
+              }}
+              aria-label={`Signed in as ${user?.name || user?.email || "User"} — Go to Dashboard`}
+            >
+              <span className="nav-avatar-circle">{userInitials}</span>
+              <span className="nav-avatar-name">{user?.name || "Dashboard"}</span>
+            </button>
+          </Tooltip>
         ) : (
           <button
             type="button"

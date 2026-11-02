@@ -17,6 +17,7 @@ import { supabase } from "../lib/supabase";
 import { CustomDropdown } from "../components/common/CustomDropdown";
 import { ExpandableFindingGroup } from "../components/common/ExpandableFindingGroup";
 import { BadgePanel } from "../components/badges/BadgePanel";
+import { Tooltip } from "../components/common/Tooltip";
 import type { UiBadgeDetail } from "../lib/api";
 
 export type Screen = "new" | "verify" | "progress" | "results" | "history" | "apps" | "compare" | "settings" | "failed";
@@ -1515,15 +1516,16 @@ export function LoggedInApp({
                         <span className="scan-meta-label">SCAN ID</span>
                         <span className="scan-meta-value scan-meta-id">
                           <code>{activeScanId ? `${activeScanId.slice(0, 10)}…` : "LL-LIVE"}</code>
-                          <button
-                            type="button"
-                            className="copy-scan-id-btn"
-                            onClick={() => handleCopyScanId(activeScanId || "LL-LIVE")}
-                            title="Copy Scan ID"
-                            aria-label="Copy Scan ID"
-                          >
-                            <MaterialIcon>{copiedScanId ? "check" : "content_copy"}</MaterialIcon>
-                          </button>
+                          <Tooltip tooltipId="scan_id_copy" side="top">
+                            <button
+                              type="button"
+                              className="copy-scan-id-btn"
+                              onClick={() => handleCopyScanId(activeScanId || "LL-LIVE")}
+                              aria-label="Copy Scan ID"
+                            >
+                              <MaterialIcon>{copiedScanId ? "check" : "content_copy"}</MaterialIcon>
+                            </button>
+                          </Tooltip>
                         </span>
                       </div>
                       <div className="scan-meta-item">
@@ -1623,10 +1625,16 @@ export function LoggedInApp({
                   ) : filtered.length ? (
                     <div className="findings-table">
                       <div className="table-row table-head">
-                        <span>Severity</span>
+                        <Tooltip tooltipId="table_col_severity" side="top">
+                          <span>Severity</span>
+                        </Tooltip>
                         <span>Finding</span>
-                        <span>Where</span>
-                        <span>Status</span>
+                        <Tooltip tooltipId="table_col_where" side="top">
+                          <span>Where</span>
+                        </Tooltip>
+                        <Tooltip tooltipId="table_col_status" side="top">
+                          <span>Status</span>
+                        </Tooltip>
                       </div>
                       {filtered.map((f) => (
                         <button
@@ -1995,15 +2003,19 @@ export function LoggedInApp({
                             <strong className="history-score">{r.score}</strong>
                             <span className="spark history-trend">
                               {(r.trend && r.trend.length > 0 ? r.trend : [r.scoreNumber || 100]).map((sc, idx) => (
-                                <i
+                                <Tooltip
                                   key={idx}
-                                  style={{
-                                    height: `${Math.max(15, Math.min(100, sc))}%`,
-                                    background:
-                                      sc === 100 ? "var(--passed)" : sc >= 80 ? "var(--blue-light)" : "var(--critical)",
-                                  }}
-                                  title={`Score: ${sc}/100`}
-                                />
+                                  content={`Score: ${sc}/100 — Higher score indicates fewer exposures`}
+                                  side="top"
+                                >
+                                  <i
+                                    style={{
+                                      height: `${Math.max(15, Math.min(100, sc))}%`,
+                                      background:
+                                        sc === 100 ? "var(--passed)" : sc >= 80 ? "var(--blue-light)" : "var(--critical)",
+                                    }}
+                                  />
+                                </Tooltip>
                               ))}
                             </span>
                             <span className={`history-status ${r.status}`}>
@@ -2088,18 +2100,19 @@ export function LoggedInApp({
                                   }`}
                                 />
                               </div>
-                              <button
-                                type="button"
-                                className="app-card-remove-btn"
-                                title={`Remove ${d.hostname}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  promptDeleteDomain(d.id, d.hostname);
-                                }}
-                                aria-label={`Remove ${d.hostname}`}
-                              >
-                                <MaterialIcon>delete</MaterialIcon>
-                              </button>
+                              <Tooltip tooltipId="domain_remove" side="top">
+                                <button
+                                  type="button"
+                                  className="app-card-remove-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    promptDeleteDomain(d.id, d.hostname);
+                                  }}
+                                  aria-label={`Remove ${d.hostname}`}
+                                >
+                                  <MaterialIcon>delete</MaterialIcon>
+                                </button>
+                              </Tooltip>
                             </div>
                             <MicroLabel>
                               {isVerifiedActive
@@ -2121,12 +2134,13 @@ export function LoggedInApp({
                                     <>
                                       Score: <b>{d.latestScore}/100</b>
                                       {delta !== null && (
-                                        <span
-                                          className={`score-delta ${delta > 0 ? "positive" : delta < 0 ? "negative" : "neutral"}`}
-                                          title={`Score change: ${delta > 0 ? `+${delta}` : delta} vs prior scan`}
-                                        >
-                                          {delta > 0 ? `+${delta}` : delta}
-                                        </span>
+                                        <Tooltip tooltipId="score_delta" side="top">
+                                          <span
+                                            className={`score-delta ${delta > 0 ? "positive" : delta < 0 ? "negative" : "neutral"}`}
+                                          >
+                                            {delta > 0 ? `+${delta}` : delta}
+                                          </span>
+                                        </Tooltip>
                                       )}
                                     </>
                                   ) : isVerifiedActive ? (
@@ -2140,46 +2154,48 @@ export function LoggedInApp({
                               </div>
                               <div className="app-card-btn-wrap" onClick={(e) => e.stopPropagation()}>
                                 {d.status === "verified" && (
-                                  <button
-                                    type="button"
-                                    className="button secondary badge-button"
-                                    onClick={() => handleOpenBadge(d)}
-                                    title="Configure and preview Scanned by LeakLens badge"
-                                    style={{ marginRight: "0.5rem" }}
-                                  >
-                                    Badge
-                                  </button>
+                                  <Tooltip tooltipId="domain_badge_settings" side="top">
+                                    <button
+                                      type="button"
+                                      className="button secondary badge-button"
+                                      onClick={() => handleOpenBadge(d)}
+                                      style={{ marginRight: "0.5rem" }}
+                                    >
+                                      Badge
+                                    </button>
+                                  </Tooltip>
                                 )}
                                 {isVerifiedActive ? (
-                                  <button
-                                    className="button rescan-button"
-                                    disabled={isRunning}
-                                    onClick={() => handleRescanApp(d)}
-                                    title={
-                                      isRunning
-                                        ? "A scan for this app is currently running"
-                                        : "Start a rescan using last settings"
-                                    }
+                                  <Tooltip
+                                    tooltipId={isRunning ? "domain_rescan_running" : "domain_rescan"}
+                                    side="top"
                                   >
-                                    {isRescanning ? (
-                                      <>Starting...</>
-                                    ) : (
-                                      <>
-                                        <MaterialIcon>refresh</MaterialIcon> Rescan
-                                      </>
-                                    )}
-                                  </button>
+                                    <button
+                                      className="button rescan-button"
+                                      disabled={isRunning}
+                                      onClick={() => handleRescanApp(d)}
+                                    >
+                                      {isRescanning ? (
+                                        <>Starting...</>
+                                      ) : (
+                                        <>
+                                          <MaterialIcon>refresh</MaterialIcon> Rescan
+                                        </>
+                                      )}
+                                    </button>
+                                  </Tooltip>
                                 ) : isExpired ? (
-                                  <button
-                                    className="button reverify-button"
-                                    title="Verification expired, prove ownership again"
-                                    onClick={() => {
-                                      setUrl(d.hostname);
-                                      nav("verify");
-                                    }}
-                                  >
-                                    Re-verify
-                                  </button>
+                                  <Tooltip tooltipId="domain_rescan_expired" side="top">
+                                    <button
+                                      className="button reverify-button"
+                                      onClick={() => {
+                                        setUrl(d.hostname);
+                                        nav("verify");
+                                      }}
+                                    >
+                                      Re-verify
+                                    </button>
+                                  </Tooltip>
                                 ) : (
                                   <button
                                     className="button verify-button"
@@ -2230,13 +2246,14 @@ export function LoggedInApp({
                         </label>
                         <label>
                           EMAIL
-                          <input
-                            value={userEmail}
-                            disabled
-                            readOnly
-                            className="input-disabled"
-                            title="Account email address cannot be modified"
-                          />
+                          <Tooltip tooltipId="account_email_locked" side="top">
+                            <input
+                              value={userEmail}
+                              disabled
+                              readOnly
+                              className="input-disabled"
+                            />
+                          </Tooltip>
                           <span className="field-helper-muted">Email address cannot be changed</span>
                         </label>
                         <button className="button" onClick={handleSaveProfile}>

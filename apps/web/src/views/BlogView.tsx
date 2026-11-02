@@ -7,6 +7,7 @@ import { Navbar } from "../components/common/Navbar";
 import { BlogSummaryModal } from "../components/blog/BlogSummaryModal";
 import { SharePopover } from "../components/blog/SharePopover";
 import { BuildNoteCard } from "../components/blog/BuildNoteCard";
+import { Tooltip } from "../components/common/Tooltip";
 
 interface BlogViewProps {
   initialSlug?: string;
@@ -227,16 +228,18 @@ export function BlogView({
               </span>
 
               {/* RSS Feed link with real rss_feed icon */}
-              <a
-                href="/blog/rss.xml"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="blog-rss-badge"
-                title="Subscribe via RSS 2.0 Feed"
-              >
-                <MaterialIcon className="blog-icon-sm">rss_feed</MaterialIcon>
-                <span>RSS Feed</span>
-              </a>
+              <Tooltip tooltipId="blog_rss" side="top">
+                <a
+                  href="/blog/rss.xml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="blog-rss-badge"
+                  aria-label="Subscribe via RSS 2.0 Feed"
+                >
+                  <MaterialIcon className="blog-icon-sm">rss_feed</MaterialIcon>
+                  <span>RSS Feed</span>
+                </a>
+              </Tooltip>
             </div>
 
             {/* Archive Week Selector Dropdown */}
