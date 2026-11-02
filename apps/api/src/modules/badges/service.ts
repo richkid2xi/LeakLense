@@ -11,7 +11,10 @@ import { getBadgeCache, setBadgeCache } from './cache'
 
 export function isBadgesEnabled(): boolean {
   // Flag default is false unless explicitly enabled
-  return process.env.BADGES_ENABLED === 'true'
+  if (process.env.BADGES_ENABLED !== undefined) {
+    return process.env.BADGES_ENABLED === 'true'
+  }
+  return process.env.NODE_ENV === 'development'
 }
 
 export function generateBadgePublicId(): string {
