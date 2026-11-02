@@ -5174,6 +5174,63 @@ input[readonly].input-disabled {
   max-width: 680px;
 }
 
+/* Build Note Card */
+.build-note-card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  padding: 20px 24px;
+  margin: 0 0 28px;
+  box-sizing: border-box;
+  animation: buildNoteFadeIn 250ms ease-out;
+}
+
+@keyframes buildNoteFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .build-note-card {
+    animation: none;
+  }
+}
+
+.build-note-header {
+  margin-bottom: 8px;
+}
+
+.build-note-micro {
+  font: 500 11px/1.4 "JetBrains Mono", monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0;
+}
+
+.build-note-sentence {
+  font: 400 22px/1.45 "Instrument Serif", Georgia, serif;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .build-note-card {
+    padding: 16px 18px;
+    margin-bottom: 24px;
+  }
+
+  .build-note-sentence {
+    font-size: 19px;
+    line-height: 1.4;
+  }
+}
+
 .blog-header-meta-row {
   display: flex;
   align-items: center;

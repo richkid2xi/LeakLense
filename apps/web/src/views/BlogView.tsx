@@ -5,11 +5,13 @@ import { MaterialIcon } from "../components/common/MaterialIcon";
 import { Navbar } from "../components/common/Navbar";
 import { BlogSummaryModal } from "../components/blog/BlogSummaryModal";
 import { SharePopover } from "../components/blog/SharePopover";
+import { BuildNoteCard } from "../components/blog/BuildNoteCard";
 
 interface BlogViewProps {
   initialSlug?: string;
   isLoggedIn?: boolean;
   user?: { name?: string; email?: string } | null;
+  buildNoteDate?: Date;
   onNavigateHome?: () => void;
   onNavigateCoverage?: (checkId?: string) => void;
   onGoToApp?: () => void;
@@ -20,6 +22,7 @@ export function BlogView({
   initialSlug,
   isLoggedIn,
   user,
+  buildNoteDate,
   onNavigateHome,
   onNavigateCoverage,
   onGoToApp,
@@ -197,6 +200,9 @@ export function BlogView({
           <p className="blog-intro-text">
             Weekly security research and advisories on AI-built apps, from verified sources.
           </p>
+
+          {/* Daily Engineering Build Note */}
+          <BuildNoteCard date={buildNoteDate} />
 
           <div className="blog-header-meta-row">
             <div className="blog-meta-left">
