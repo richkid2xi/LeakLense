@@ -98,6 +98,7 @@ export function ExpandableFindingGroup({
                     <span
                       style={{
                         fontWeight: 500,
+                        color: 'var(--ink)',
                         overflow: "hidden",
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",

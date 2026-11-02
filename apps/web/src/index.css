@@ -1629,6 +1629,28 @@ body:has(.app-shell),
 .drawer-head > button:hover {
   background: rgba(14, 14, 14, 0.05);
 }
+
+.app-badge.passed,
+.app-badge.resolved {
+  background: var(--passed) !important;
+  color: #ffffff !important;
+}
+.app-badge.severity,
+.app-badge.new {
+  background: var(--critical) !important;
+  color: #ffffff !important;
+}
+.app-badge.neutral,
+.app-badge.unchanged {
+  background: var(--ink) !important;
+  color: #ffffff !important;
+}
+.app-badge.muted,
+.app-badge.notTested,
+.app-badge.not-tested {
+  background: #5B6B8C !important;
+  color: #ffffff !important;
+}
 .app-badge {
   padding: 4px 8px;
   color: white;
