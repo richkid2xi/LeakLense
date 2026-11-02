@@ -35,11 +35,13 @@ export function createBlogRouter(prismaClient?: PrismaClient): Router {
         orderBy: { weekStart: "desc" },
       });
 
-      const weeks = publishedWeeks.map((w) => ({
-        weekStart: w.weekStart,
-        formattedWeek: formatWeekHeader(w.weekStart),
-        postCount: w._count.id,
-      }));
+      const weeks = publishedWeeks
+        .filter((w): w is typeof w & { weekStart: string } => Boolean(w.weekStart))
+        .map((w) => ({
+          weekStart: w.weekStart,
+          formattedWeek: formatWeekHeader(w.weekStart),
+          postCount: w._count.id,
+        }));
 
       res.json({ weeks });
     } catch (err) {
@@ -243,7 +245,7 @@ export function createBlogRouter(prismaClient?: PrismaClient): Router {
       const itemsXml = posts
         .map((p) => {
           const itemUrl = `${siteUrl}/blog/${p.slug}`;
-          const pubDate = new Date(p.publishedAtSource).toUTCString();
+          const pubDate = new Date(p.publishedAtSource ?? p.publishedAt).toUTCString();
           const tags = Array.isArray(p.tags) ? (p.tags as string[]) : [];
           const categoryTags = tags.map((t) => `<category>${escapeXml(t)}</category>`).join("");
 
