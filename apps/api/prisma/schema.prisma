@@ -88,6 +88,7 @@ model Scan {
   findings      Finding[]
 
   @@index([domainId])
+  @@index([domainId, createdAt(sort: Desc)])
   @@index([status])
   @@map("scans")
 }
@@ -130,6 +131,8 @@ model Finding {
   scan              Scan          @relation(fields: [scanId], references: [id], onDelete: Cascade)
 
   @@index([scanId])
+  @@index([scanId, severity])
+  @@index([scanId, fingerprint])
   @@index([fingerprint])
   @@index([status])
   @@index([severity])
@@ -148,6 +151,7 @@ model AuditLog {
   user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([userId, timestamp(sort: Desc)])
   @@index([hostname])
   @@index([timestamp])
   @@map("audit_logs")

@@ -345,7 +345,16 @@ export function createDomainsRouter(prismaClient?: PrismaClient): Router {
         const scans = await prisma.scan.findMany({
           where: { domainId: domain.id },
           orderBy: { createdAt: 'desc' },
-          include: {
+          select: {
+            id: true,
+            domainId: true,
+            status: true,
+            startedAt: true,
+            finishedAt: true,
+            createdAt: true,
+            exposureScore: true,
+            scoreVersion: true,
+            metrics: true,
             findings: {
               select: { severity: true },
             },
@@ -356,15 +365,23 @@ export function createDomainsRouter(prismaClient?: PrismaClient): Router {
         })
 
         const formattedScans = scans.map((s: any) => {
-          const countsBySeverity = {
-            critical: s.findings.filter((f: any) => f.severity.toLowerCase() === 'critical').length,
-            high: s.findings.filter((f: any) => f.severity.toLowerCase() === 'high').length,
-            medium: s.findings.filter((f: any) => f.severity.toLowerCase() === 'medium').length,
-            low: s.findings.filter((f: any) => f.severity.toLowerCase() === 'low').length,
+          const precomputedSeverity = (s.metrics as any)?.severityCounts
+          const precomputedChecks = (s.metrics as any)?.checksSummary
+
+          const countsBySeverity = precomputedSeverity || {
+            critical: s.findings ? s.findings.filter((f: any) => f.severity.toLowerCase() === 'critical').length : 0,
+            high: s.findings ? s.findings.filter((f: any) => f.severity.toLowerCase() === 'high').length : 0,
+            medium: s.findings ? s.findings.filter((f: any) => f.severity.toLowerCase() === 'medium').length : 0,
+            low: s.findings ? s.findings.filter((f: any) => f.severity.toLowerCase() === 'low').length : 0,
           }
-          const couldNotTestCount = s.checkRuns.filter(
-            (c: any) => c.status.toLowerCase().replace(/['\s_-]/g, '') === 'couldnottest',
-          ).length
+
+          const couldNotTestCount = precomputedChecks
+            ? (precomputedChecks.could_not_test || 0)
+            : (s.checkRuns
+                ? s.checkRuns.filter(
+                    (c: any) => c.status.toLowerCase().replace(/['\s_-]/g, '') === 'couldnottest',
+                  ).length
+                : 0)
 
           const startedAt = s.startedAt ? s.startedAt.toISOString() : s.createdAt.toISOString()
           const finishedAt = s.finishedAt ? s.finishedAt.toISOString() : null

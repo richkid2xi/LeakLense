@@ -128,11 +128,16 @@ export function createScansRouter(
     async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       try {
         const userId = req.user!.id
+        const limit = Math.min(Math.max(parseInt((req.query.limit as string) || '50', 10), 1), 100)
+        const cursor = req.query.cursor as string | undefined
+
         const scans = await prisma.scan.findMany({
           where: {
             domain: { userId },
           },
           orderBy: { createdAt: 'desc' },
+          take: limit + 1,
+          cursor: cursor ? { id: cursor } : undefined,
           include: {
             domain: {
               select: { hostname: true },
@@ -140,7 +145,13 @@ export function createScansRouter(
           },
         })
 
-        res.status(200).json({ scans })
+        let nextCursor: string | null = null
+        if (scans.length > limit) {
+          const nextItem = scans.pop()
+          nextCursor = nextItem ? nextItem.id : null
+        }
+
+        res.status(200).json({ scans, nextCursor })
       } catch (err) {
         next(err)
       }
@@ -185,11 +196,59 @@ export function createScansRouter(
           const [beforeScan, afterScan] = await Promise.all([
             prisma.scan.findUnique({
               where: { id: before },
-              include: { domain: true, findings: true, checkRuns: true },
+              include: {
+                domain: true,
+                findings: {
+                  select: {
+                    id: true,
+                    scanId: true,
+                    type: true,
+                    fingerprint: true,
+                    severity: true,
+                    status: true,
+                    location: true,
+                    title: true,
+                  },
+                },
+                checkRuns: {
+                  select: {
+                    id: true,
+                    scanId: true,
+                    checkId: true,
+                    title: true,
+                    status: true,
+                    reason: true,
+                  },
+                },
+              },
             }),
             prisma.scan.findUnique({
               where: { id: after },
-              include: { domain: true, findings: true, checkRuns: true },
+              include: {
+                domain: true,
+                findings: {
+                  select: {
+                    id: true,
+                    scanId: true,
+                    type: true,
+                    fingerprint: true,
+                    severity: true,
+                    status: true,
+                    location: true,
+                    title: true,
+                  },
+                },
+                checkRuns: {
+                  select: {
+                    id: true,
+                    scanId: true,
+                    checkId: true,
+                    title: true,
+                    status: true,
+                    reason: true,
+                  },
+                },
+              },
             }),
           ])
 

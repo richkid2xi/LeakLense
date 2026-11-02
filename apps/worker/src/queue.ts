@@ -125,46 +125,100 @@ export async function processScanJob(
 
     const result = await scanRunner(target, verifiedHostname, { onProgress })
 
-    // 4. Persist check runs
-    for (const check of result.checks) {
-      await prisma.checkRun.create({
-        data: {
-          scanId,
-          checkId: check.id ?? check.checkId ?? 'LL-UNKNOWN',
-          title: check.label ?? check.title ?? check.id ?? 'Security Check',
-          status: check.status,
-          reason: check.reason ?? null,
-        },
-      })
+    // 4. Precompute summary counts to eliminate N+1 reads & joins in dashboards and history
+    const severityCounts = {
+      critical: result.findings.filter((f) => f.severity.toLowerCase() === 'critical').length,
+      high: result.findings.filter((f) => f.severity.toLowerCase() === 'high').length,
+      medium: result.findings.filter((f) => f.severity.toLowerCase() === 'medium').length,
+      low: result.findings.filter((f) => f.severity.toLowerCase() === 'low').length,
+    }
+    const checksSummary = {
+      total: result.checks.length,
+      passed: result.checks.filter((c) => c.status === 'passed').length,
+      issue_found: result.checks.filter((c) => c.status === 'issue_found').length,
+      could_not_test: result.checks.filter((c) => c.status === 'could_not_test').length,
+      not_applicable: result.checks.filter((c) => c.status === 'not_applicable').length,
     }
 
-    // 5. Persist findings (strictly masked evidence only)
-    for (const finding of result.findings) {
-      const fingerprint =
-        (finding as any).fingerprint ||
-        computeFindingFingerprint(verifiedHostname, finding)
-
-      await prisma.finding.create({
-        data: {
-          scanId,
-          type: finding.type,
-          fingerprint,
-          severity: finding.severity,
-          status: finding.status,
-          location: finding.location,
-          title: finding.title,
-          meaning: finding.meaning,
-          why: finding.why,
-          maskedEvidence: finding.maskedEvidence as any,
-          technicalSteps: finding.technicalSteps as any,
-          verificationSteps: finding.verificationSteps as any,
-          references: finding.references as any,
-          metadata: finding.metadata as any,
-        },
-      })
+    // 5. Persist check runs (batch insert where supported)
+    if (result.checks.length > 0) {
+      if (typeof (prisma.checkRun as any)?.createMany === 'function') {
+        await (prisma.checkRun as any).createMany({
+          data: result.checks.map((check) => ({
+            scanId,
+            checkId: check.id ?? check.checkId ?? 'LL-UNKNOWN',
+            title: check.label ?? check.title ?? check.id ?? 'Security Check',
+            status: check.status,
+            reason: check.reason ?? null,
+          })),
+        })
+      } else {
+        for (const check of result.checks) {
+          await prisma.checkRun.create({
+            data: {
+              scanId,
+              checkId: check.id ?? check.checkId ?? 'LL-UNKNOWN',
+              title: check.label ?? check.title ?? check.id ?? 'Security Check',
+              status: check.status,
+              reason: check.reason ?? null,
+            },
+          })
+        }
+      }
     }
 
-    // 6. Complete scan record
+    // 6. Persist findings (batch insert where supported)
+    if (result.findings.length > 0) {
+      if (typeof (prisma.finding as any)?.createMany === 'function') {
+        await (prisma.finding as any).createMany({
+          data: result.findings.map((finding) => ({
+            scanId,
+            type: finding.type,
+            fingerprint:
+              (finding as any).fingerprint ||
+              computeFindingFingerprint(verifiedHostname, finding),
+            severity: finding.severity,
+            status: finding.status,
+            location: finding.location,
+            title: finding.title,
+            meaning: finding.meaning,
+            why: finding.why,
+            maskedEvidence: finding.maskedEvidence as any,
+            technicalSteps: finding.technicalSteps as any,
+            verificationSteps: finding.verificationSteps as any,
+            references: finding.references as any,
+            metadata: (finding.metadata as any) || {},
+          })),
+        })
+      } else {
+        for (const finding of result.findings) {
+          const fingerprint =
+            (finding as any).fingerprint ||
+            computeFindingFingerprint(verifiedHostname, finding)
+
+          await prisma.finding.create({
+            data: {
+              scanId,
+              type: finding.type,
+              fingerprint,
+              severity: finding.severity,
+              status: finding.status,
+              location: finding.location,
+              title: finding.title,
+              meaning: finding.meaning,
+              why: finding.why,
+              maskedEvidence: finding.maskedEvidence as any,
+              technicalSteps: finding.technicalSteps as any,
+              verificationSteps: finding.verificationSteps as any,
+              references: finding.references as any,
+              metadata: finding.metadata as any,
+            },
+          })
+        }
+      }
+    }
+
+    // 7. Complete scan record with precomputed metrics
     await prisma.scan.update({
       where: { id: scanId },
       data: {
@@ -173,7 +227,11 @@ export async function processScanJob(
         detectedStack: result.detectedStack,
         exposureScore: result.exposureScore,
         scoreVersion: (result as any).scoreVersion || '1.0.0',
-        metrics: result.metrics,
+        metrics: {
+          ...(result.metrics || {}),
+          severityCounts,
+          checksSummary,
+        },
       },
     })
   } catch (error: unknown) {
