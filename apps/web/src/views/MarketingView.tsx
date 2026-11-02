@@ -3,6 +3,7 @@ import { companionEvents } from "../lib/companion/events";
 import { BRAND, builderBrands, checks, faqs } from "../constants/marketing";
 import { Companion } from "../components/common/Companion";
 import { Arrow, MaterialIcon } from "../components/common/MaterialIcon";
+import { Navbar } from "../components/common/Navbar";
 import { MicroLabel } from "../components/common/MicroLabel";
 import { CoverageContent } from "../components/marketing/CoverageContent";
 import { FindingCards } from "../components/marketing/FindingCards";
@@ -41,10 +42,8 @@ export function MarketingView({
   initialVerifyQuery?: string;
   initialLegalDoc?: LegalDocument | null;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [copied, setCopied] = useState(false);
-  const [navScrolled, setNavScrolled] = useState(false);
   const [verifyModalOpen, setVerifyModalOpen] = useState(initialVerifyOpen);
   const [verifyModalQuery, setVerifyModalQuery] = useState(initialVerifyQuery);
   const [legalDocument, setLegalDocument] = useState<LegalDocument | null>(initialLegalDoc);
@@ -96,17 +95,6 @@ export function MarketingView({
       (new URLSearchParams(window.location.search).get("preview") === "badges" ||
        import.meta.env.DEV));
 
-  const userInitials = user?.name
-    ? user.name
-        .trim()
-        .split(/\s+/)
-        .map((w) => w[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : user?.email
-      ? user.email.slice(0, 2).toUpperCase()
-      : "U";
   const [botMessage, setBotMessage] = useState(
     "Give me a deployed URL. I’ll look for the things your launch sprint politely ignored."
   );
@@ -192,10 +180,6 @@ export function MarketingView({
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setNavScrolled(window.scrollY > 32);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-
     const targets = document.querySelectorAll(".reveal-target");
     const observer = new IntersectionObserver(
       (entries) => {
@@ -225,14 +209,12 @@ export function MarketingView({
     document.querySelectorAll("section[id]").forEach((el) => sectionObserver.observe(el));
 
     return () => {
-      window.removeEventListener("scroll", onScroll);
       observer.disconnect();
       sectionObserver.disconnect();
     };
   }, []);
 
   const beginScan = (url: string) => onEnter(url.replace(/^https?:\/\//, ""));
-  const closeMenu = () => setMenuOpen(false);
   const copyPrompt = async () => {
     await navigator.clipboard?.writeText(
       "In Supabase, rotate this exposed key and move it to a server-side environment variable. Remove it from the client bundle, then redeploy."
@@ -244,76 +226,22 @@ export function MarketingView({
 
   return (
     <main>
-      <header className={`topbar ${navScrolled ? "scrolled" : ""}`}>
-        <a className="wordmark" href="#top" onClick={closeMenu}>
-          {BRAND}
-          <sup>®</sup>
-        </a>
-        <button
-          className="menu-toggle"
-          aria-expanded={menuOpen}
-          aria-label="Toggle navigation"
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <MaterialIcon>{menuOpen ? "close" : "menu"}</MaterialIcon>
-        </button>
-        <nav className={menuOpen ? "open" : ""}>
-          <a href="#findings" onClick={closeMenu}>
-            What we find
-          </a>
-          <a href="#coverage" onClick={closeMenu}>
-            Coverage
-          </a>
-          <a href="#how" onClick={closeMenu}>
-            How it works
-          </a>
-          <a href="#safety" onClick={closeMenu}>
-            Safety
-          </a>
-          <a
-            href="/blog"
-            onClick={(e) => {
-              closeMenu();
-              if (onNavigateBlog) {
-                e.preventDefault();
-                onNavigateBlog();
-              }
-            }}
-          >
-            Blog
-          </a>
-          {showBadgeSection && (
-            <a href="#badge" onClick={closeMenu}>
-              Badges
-            </a>
-          )}
-          <a href="#faq" onClick={closeMenu}>
-            FAQ
-          </a>
-          {isLoggedIn ? (
-            <button
-              className="nav-avatar-btn"
-              onClick={onGoToApp}
-              title={`Signed in as ${user?.name || user?.email || "User"} — Go to Dashboard`}
-              aria-label="User Account"
-            >
-              <span className="nav-avatar-circle">{userInitials}</span>
-              <span className="nav-avatar-name">{user?.name || "Dashboard"}</span>
-            </button>
-          ) : (
-            <button className="nav-login" onClick={onLogin}>
-              Log in
-            </button>
-          )}
-          <a
-            className="button primary nav-cta"
-            href={isLoggedIn ? "#top" : "#scan"}
-            onClick={isLoggedIn ? onGoToApp : closeMenu}
-          >
-            {isLoggedIn ? "Open scanner" : "Scan my app"}
-          </a>
-        </nav>
-      </header>
+      <Navbar
+        activeRoute="home"
+        isLoggedIn={isLoggedIn}
+        user={user}
+        onNavigateHome={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        onNavigateBlog={onNavigateBlog}
+        onGoToApp={onGoToApp}
+        onLogin={onLogin}
+        onScanClick={() => {
+          const scanInput = document.querySelector("#scan input");
+          if (scanInput instanceof HTMLElement) {
+            scanInput.focus();
+          }
+        }}
+        showBadgeSection={showBadgeSection}
+      />
 
       <section className="hero grid-section" id="top">
         <div className="cross cross-tl" />

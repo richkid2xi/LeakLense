@@ -254,7 +254,7 @@ export default function App() {
         </Suspense>
       )}
       {view === "blog" && (
-        <Suspense fallback={<div className="min-h-screen bg-[#07090E]" />}>
+        <Suspense fallback={<div className="min-h-screen bg-[var(--paper)]" />}>
           <BlogView
             initialSlug={blogSlug}
             isLoggedIn={isLoggedIn}

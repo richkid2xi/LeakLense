@@ -49,3 +49,12 @@ export async function fetchBlogPost(slug: string): Promise<GetBlogPostResponse> 
   }
   return res.json();
 }
+
+export function formatSourceDate(dateInput: Date | string | number | null | undefined): string {
+  if (!dateInput) return "";
+  const d = new Date(dateInput);
+  if (isNaN(d.getTime())) return "";
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+}
+
