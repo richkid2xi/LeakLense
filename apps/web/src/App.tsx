@@ -1,10 +1,16 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { companionEvents } from "./lib/companion/events";
 import { NodeNetwork } from "./components/common/NodeNetwork";
 import { MarketingView } from "./views/MarketingView";
-import { AuthMode, AuthScreen } from "./views/AuthScreen";
-import { LoggedInApp } from "./views/LoggedInApp";
+import type { AuthMode } from "./views/AuthScreen";
 import { supabase } from "./lib/supabase";
+
+const LoggedInApp = lazy(() =>
+  import("./views/LoggedInApp").then((m) => ({ default: m.LoggedInApp }))
+);
+const AuthScreen = lazy(() =>
+  import("./views/AuthScreen").then((m) => ({ default: m.AuthScreen }))
+);
 
 export { VerificationModal } from "./components/modals/VerificationModal";
 
@@ -209,29 +215,33 @@ export default function App() {
         />
       )}
       {view === "app" && (
-        <LoggedInApp
-          initialUrl={initialUrl}
-          onLogout={async () => {
-            await supabase.auth.signOut().catch(() => {});
-            setIsLoggedIn(false);
-            setView("marketing");
-          }}
-          onViewHome={() => {
-            setView("marketing");
-            window.scrollTo(0, 0);
-          }}
-        />
+        <Suspense fallback={<div className="min-h-screen bg-[#07090E]" />}>
+          <LoggedInApp
+            initialUrl={initialUrl}
+            onLogout={async () => {
+              await supabase.auth.signOut().catch(() => {});
+              setIsLoggedIn(false);
+              setView("marketing");
+            }}
+            onViewHome={() => {
+              setView("marketing");
+              window.scrollTo(0, 0);
+            }}
+          />
+        </Suspense>
       )}
       {view === "auth" && (
-        <AuthScreen
-          mode={authMode}
-          onMode={setAuthMode}
-          onSuccess={() => {
-            setIsLoggedIn(true);
-            setView("app");
-          }}
-          onBack={() => setView("marketing")}
-        />
+        <Suspense fallback={<div className="min-h-screen bg-[#07090E]" />}>
+          <AuthScreen
+            mode={authMode}
+            onMode={setAuthMode}
+            onSuccess={() => {
+              setIsLoggedIn(true);
+              setView("app");
+            }}
+            onBack={() => setView("marketing")}
+          />
+        </Suspense>
       )}
     </>
   );

@@ -13,6 +13,22 @@ export default defineConfig({
   },
   build: {
     sourcemap: false, // Ensure zero source maps are published to production
+    chunkSizeWarningLimit: 400,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/")) {
+            return "vendor-react";
+          }
+          if (id.includes("node_modules/lucide-react/")) {
+            return "vendor-icons";
+          }
+          if (id.includes("node_modules/@supabase/")) {
+            return "vendor-supabase";
+          }
+        },
+      },
+    },
   },
   server: {
     host: "0.0.0.0",
