@@ -32,6 +32,7 @@ async function bootstrap() {
       const boss = new PgBoss({
         connectionString: sanitizedConn,
         ssl,
+        max: 2,
       });
       boss.on("error", (error) => console.error("pg-boss queue error:", error));
       await boss.start();

@@ -5134,11 +5134,26 @@ input[readonly].input-disabled {
   min-height: 100vh;
   background: #07090E;
   color: #E2E8F0;
-  padding: 40px 24px 80px;
+  padding: 0 24px 80px;
   max-width: 1240px;
   margin: 0 auto;
   font-family: "Inter", sans-serif;
   box-sizing: border-box;
+}
+
+.blog-top-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 0;
+  margin-bottom: 32px;
+  border-bottom: 1px solid #1B2333;
+}
+
+.blog-top-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .blog-header {
@@ -5358,6 +5373,10 @@ input[readonly].input-disabled {
   box-sizing: border-box;
 }
 
+.blog-card:not(.expanded) {
+  cursor: pointer;
+}
+
 .blog-card:hover {
   border-color: #2D3A52;
   background: #111724;
@@ -5492,22 +5511,25 @@ input[readonly].input-disabled {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: transform 140ms ease;
+  transition: color 140ms ease;
 }
 
 .blog-action-read:hover {
   text-decoration: underline;
-  transform: translateX(2px);
+  color: #FFAA33;
 }
 
 .blog-action-share {
   background: #141A28;
   border: 1px solid #1E2638;
   color: #CBD5E1;
-  padding: 4px 10px;
+  padding: 5px 10px;
   font-size: 12px;
   border-radius: 4px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   transition: all 140ms ease;
 }
 
@@ -5897,6 +5919,81 @@ input[readonly].input-disabled {
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
+}
+
+/* Blog Icons */
+.blog-icon-sm {
+  font-size: 16px !important;
+  vertical-align: middle;
+}
+
+.blog-takeaway-icon {
+  font-size: 16px !important;
+  color: #FF9900;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.blog-toast-icon {
+  font-size: 18px !important;
+  color: #22C55E;
+}
+
+/* Blog Footer */
+.blog-footer {
+  margin-top: 80px;
+  border-top: 1px solid #1B2333;
+  padding: 32px 0 24px;
+}
+
+.blog-footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.blog-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.blog-footer-wordmark {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #CBD5E1;
+}
+
+.blog-footer-copy {
+  font-size: 12px;
+  color: #64748B;
+}
+
+.blog-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.blog-footer-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #7E8B9B;
+  font-size: 12.5px;
+  font-family: "JetBrains Mono", monospace;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.blog-footer-link:hover {
+  color: #FF9900;
 }
 
 @media (prefers-reduced-motion: reduce) {

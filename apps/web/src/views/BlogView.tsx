@@ -1,14 +1,27 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { BlogPost } from "@leaklens/shared";
 import { fetchBlogWeeks, fetchBlogWeek, fetchBlogPost } from "../lib/blogApi";
+import { MaterialIcon } from "../components/common/MaterialIcon";
 
 interface BlogViewProps {
   initialSlug?: string;
+  isLoggedIn?: boolean;
+  user?: { name?: string; email?: string } | null;
   onNavigateHome?: () => void;
   onNavigateCoverage?: () => void;
+  onGoToApp?: () => void;
+  onLogin?: () => void;
 }
 
-export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: BlogViewProps) {
+export function BlogView({
+  initialSlug,
+  isLoggedIn,
+  user,
+  onNavigateHome,
+  onNavigateCoverage,
+  onGoToApp,
+  onLogin,
+}: BlogViewProps) {
   const [weeks, setWeeks] = useState<{ weekStart: string; formattedWeek: string; postCount: number }[]>([]);
   const [selectedWeek, setSelectedWeek] = useState<string>("");
   const [posts, setPosts] = useState<BlogPost[]>([]);
@@ -26,6 +39,17 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
   // Dropdown open state
   const [archiveDropdownOpen, setArchiveDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const userInitials = user?.name
+    ? user.name
+        .split(" ")
+        .map((p) => p[0] || "")
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : user?.email && user.email.length > 0
+    ? user.email.charAt(0).toUpperCase()
+    : "U";
 
   // Toast helper
   const showToast = (msg: string) => {
@@ -86,7 +110,6 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
   useEffect(() => {
     if (initialSlug) {
       setExpandedSlug(initialSlug);
-      // Fetch post details if not yet in current week's posts
       fetchBlogPost(initialSlug)
         .then((res) => setExpandedPostDetail(res.post))
         .catch(() => {});
@@ -172,7 +195,7 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
         });
         return;
       } catch {
-        // Fallback to menu if user dismissed native sheet
+        // Fallback to modal menu if user dismissed native sheet
       }
     }
     setSharePost(post);
@@ -193,41 +216,69 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
       {/* Toast Notification */}
       {toastMessage && (
         <div className="blog-toast" role="status" aria-live="polite">
-          <span className="blog-toast-icon">✓</span>
+          <MaterialIcon className="blog-toast-icon">check_circle</MaterialIcon>
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Top Bar / Header */}
-      <header className="blog-header">
-        <div className="blog-header-inner">
-          <div className="blog-breadcrumb">
+      {/* Top Bar Navigation */}
+      <header className="blog-top-nav">
+        <a
+          className="wordmark"
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            if (onNavigateHome) onNavigateHome();
+            else window.location.href = "/";
+          }}
+        >
+          LEAKLENS<sup>®</sup>
+        </a>
+
+        <div className="blog-top-nav-right">
+          <a
+            href="/blog/rss.xml"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="blog-rss-badge"
+            title="Subscribe via RSS 2.0 Feed"
+          >
+            <MaterialIcon className="blog-icon-sm">rss_feed</MaterialIcon>
+            <span>RSS Feed</span>
+          </a>
+
+          {isLoggedIn ? (
             <button
               type="button"
-              className="blog-back-btn"
-              onClick={onNavigateHome || (() => { window.location.href = "/"; })}
-              aria-label="Return to LeakLens Home"
+              className="nav-avatar-btn"
+              onClick={onGoToApp}
+              title={`Signed in as ${user?.name || user?.email || "User"} — Go to Dashboard`}
             >
-              ← Back to LeakLens
+              <span className="nav-avatar-circle">{userInitials}</span>
+              <span className="nav-avatar-name">{user?.name || "Dashboard"}</span>
             </button>
-            <span className="blog-crumb-sep">/</span>
-            <span className="blog-crumb-current">Weekly Blog</span>
-          </div>
+          ) : (
+            <button type="button" className="nav-login" onClick={onLogin}>
+              Log in
+            </button>
+          )}
+        </div>
+      </header>
 
-          <div className="blog-rss-link-container">
-            <a
-              href="/blog/rss.xml"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="blog-rss-badge"
-              title="Subscribe via RSS 2.0 Feed"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19 7.38 20 6.18 20C5 20 4 19 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1Z" />
-              </svg>
-              <span>RSS Feed</span>
-            </a>
-          </div>
+      {/* Blog Page Header */}
+      <div className="blog-header">
+        <div className="blog-breadcrumb">
+          <button
+            type="button"
+            className="blog-back-btn"
+            onClick={onNavigateHome || (() => { window.location.href = "/"; })}
+            aria-label="Return to LeakLens Home"
+          >
+            <MaterialIcon className="blog-icon-sm">arrow_back</MaterialIcon>
+            <span>Back to LeakLens</span>
+          </button>
+          <span className="blog-crumb-sep">/</span>
+          <span className="blog-crumb-current">Weekly Blog</span>
         </div>
 
         <div className="blog-title-block">
@@ -258,7 +309,9 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                 aria-haspopup="listbox"
               >
                 <span>Browse Archive</span>
-                <span className="blog-dropdown-arrow">{archiveDropdownOpen ? "▲" : "▼"}</span>
+                <MaterialIcon className="blog-icon-sm">
+                  {archiveDropdownOpen ? "expand_less" : "expand_more"}
+                </MaterialIcon>
               </button>
 
               {archiveDropdownOpen && (
@@ -283,7 +336,7 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
             </div>
           )}
         </div>
-      </header>
+      </div>
 
       {/* Main Content Area */}
       <main className="blog-content-grid-wrap">
@@ -333,6 +386,21 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                   className={`blog-card ${isExpanded ? "expanded" : ""}`}
                   tabIndex={0}
                   aria-expanded={isExpanded}
+                  onClick={(e) => {
+                    // Click on the card itself opens the breakdown (unless clicking an interactive child)
+                    const target = e.target as HTMLElement;
+                    if (
+                      target.closest("a") ||
+                      target.closest("button") ||
+                      target.closest("input") ||
+                      target.closest(".blog-expanded-body")
+                    ) {
+                      return;
+                    }
+                    if (!isExpanded) {
+                      openPost(post);
+                    }
+                  }}
                 >
                   {/* Card Header */}
                   <div className="blog-card-meta">
@@ -351,7 +419,10 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                     <button
                       type="button"
                       className="blog-card-title-btn"
-                      onClick={() => (isExpanded ? closePost() : openPost(post))}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        isExpanded ? closePost() : openPost(post);
+                      }}
                     >
                       {post.title}
                     </button>
@@ -389,9 +460,12 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                       <button
                         type="button"
                         className="blog-action-read"
-                        onClick={() => openPost(post)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openPost(post);
+                        }}
                       >
-                        Read breakdown →
+                        Read breakdown
                       </button>
                       <button
                         type="button"
@@ -403,7 +477,8 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                         aria-label={`Share ${post.title}`}
                         title="Share pick"
                       >
-                        Share
+                        <MaterialIcon className="blog-icon-sm">share</MaterialIcon>
+                        <span>Share</span>
                       </button>
                     </div>
                   )}
@@ -422,7 +497,7 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                           <ul className="blog-takeaways-list">
                             {post.takeaways.map((point, idx) => (
                               <li key={idx} className="blog-takeaway-item">
-                                <span className="blog-takeaway-bullet">›</span>
+                                <MaterialIcon className="blog-takeaway-icon">check</MaterialIcon>
                                 <span>{point}</span>
                               </li>
                             ))}
@@ -453,7 +528,8 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                           rel="noopener noreferrer"
                           className="button primary blog-external-btn"
                         >
-                          Read the original at {sourceDomain} ↗
+                          <span>Read the original at {sourceDomain}</span>
+                          <MaterialIcon className="blog-icon-sm">open_in_new</MaterialIcon>
                         </a>
 
                         <button
@@ -461,7 +537,8 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                           className="button secondary blog-expanded-share-btn"
                           onClick={() => handleShare(post)}
                         >
-                          Share this pick
+                          <MaterialIcon className="blog-icon-sm">share</MaterialIcon>
+                          <span>Share this pick</span>
                         </button>
 
                         <button
@@ -469,7 +546,8 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                           className="blog-collapse-btn"
                           onClick={closePost}
                         >
-                          Close breakdown ✕
+                          <MaterialIcon className="blog-icon-sm">close</MaterialIcon>
+                          <span>Close breakdown</span>
                         </button>
                       </div>
 
@@ -510,7 +588,7 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                 onClick={() => setSharePost(null)}
                 aria-label="Close share dialog"
               >
-                ✕
+                <MaterialIcon>close</MaterialIcon>
               </button>
             </div>
 
@@ -532,7 +610,8 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
                   )
                 }
               >
-                Copy link
+                <MaterialIcon className="blog-icon-sm">content_copy</MaterialIcon>
+                <span>Copy link</span>
               </button>
             </div>
 
@@ -582,6 +661,37 @@ export function BlogView({ initialSlug, onNavigateHome, onNavigateCoverage }: Bl
           </div>
         </div>
       )}
+
+      {/* Blog Footer */}
+      <footer className="blog-footer">
+        <div className="blog-footer-inner">
+          <div className="blog-footer-brand">
+            <span className="blog-footer-wordmark">LEAKLENS<sup>®</sup></span>
+            <span className="blog-footer-copy">
+              © {new Date().getFullYear()} LeakLens Security. Automated research & exposure intelligence.
+            </span>
+          </div>
+          <div className="blog-footer-links">
+            <button
+              type="button"
+              onClick={onNavigateHome || (() => { window.location.href = "/"; })}
+              className="blog-footer-link"
+            >
+              Home
+            </button>
+            <button
+              type="button"
+              onClick={onNavigateCoverage || (() => { window.location.href = "/#coverage"; })}
+              className="blog-footer-link"
+            >
+              Coverage
+            </button>
+            <a href="/blog/rss.xml" target="_blank" rel="noopener noreferrer" className="blog-footer-link">
+              RSS Feed
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

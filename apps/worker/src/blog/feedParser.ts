@@ -240,3 +240,4 @@ export function parseFeed(content: string): ParsedFeed {
   }
   return parseRssFeed(trimmed);
 }
+

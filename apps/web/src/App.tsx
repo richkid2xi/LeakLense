@@ -194,7 +194,7 @@ export default function App() {
   return (
     <>
       <NodeNetwork />
-      {view !== "app" && view !== "auth" && (
+      {view !== "app" && view !== "auth" && view !== "blog" && (
         <MarketingView
           isLoggedIn={isLoggedIn}
           user={user}
@@ -257,13 +257,27 @@ export default function App() {
         <Suspense fallback={<div className="min-h-screen bg-[#07090E]" />}>
           <BlogView
             initialSlug={blogSlug}
+            isLoggedIn={isLoggedIn}
+            user={user}
+            onGoToApp={() => {
+              setView("app");
+              window.scrollTo(0, 0);
+            }}
+            onLogin={() => {
+              setAuthMode("login");
+              setView("auth");
+              window.scrollTo(0, 0);
+            }}
             onNavigateHome={() => {
               setView("marketing");
               window.history.pushState({}, "", "/");
+              window.scrollTo(0, 0);
             }}
             onNavigateCoverage={() => {
               setView("marketing");
+              window.history.pushState({}, "", "/");
               window.location.hash = "#coverage";
+              window.scrollTo(0, 0);
             }}
           />
         </Suspense>

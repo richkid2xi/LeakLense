@@ -25,6 +25,7 @@ export async function createWorkerQueue(connectionString?: string): Promise<PgBo
   const boss = new PgBoss({
     connectionString: sanitizedConn,
     ssl,
+    max: 2,
   })
 
   boss.on('error', error => {
@@ -276,6 +277,7 @@ export async function registerBlogWorker(
   const prisma = prismaClient || new PrismaClient()
 
   try {
+    await boss.createQueue(BLOG_WEEKLY_JOB).catch(() => {})
     await boss.schedule(BLOG_WEEKLY_JOB, '0 6 * * 1', {})
   } catch (err: any) {
     console.warn('Notice: pg-boss schedule call for blog weekly job:', err.message)
