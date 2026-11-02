@@ -187,43 +187,57 @@ export async function runScan(
     responseHeaders: corsHeaders ?? page.headers,
   }
 
-  // 6. Run all registered detectors
+  // 6. Run all registered detectors in parallel while preserving exact check ordering
   await options.onProgress?.('Checking storage', 3)
-  for (const detector of ALL_DETECTORS) {
-    if (detector.appliesTo && !detector.appliesTo(context)) {
-      checks.push({
-        id: detector.id,
-        checkId: detector.id,
-        label: detector.title,
-        title: detector.title,
-        status: 'not_applicable',
-        reason: 'Detector criteria not met for this target',
-      })
-      continue
-    }
+  const detectorResults = await Promise.all(
+    ALL_DETECTORS.map(async (detector) => {
+      if (detector.appliesTo && !detector.appliesTo(context)) {
+        return {
+          check: {
+            id: detector.id,
+            checkId: detector.id,
+            label: detector.title,
+            title: detector.title,
+            status: 'not_applicable' as const,
+            reason: 'Detector criteria not met for this target',
+          },
+          findings: [],
+        }
+      }
 
-    try {
-      const result = await detector.run(context)
-      checks.push({
-        id: result.checkId,
-        checkId: result.checkId,
-        label: result.title,
-        title: result.title,
-        status: result.status,
-        reason: result.reason,
-      })
-      findings.push(...result.findings)
-    } catch (err: unknown) {
-      const check = isTruncatedOrTimeout(err)
-      checks.push({
-        id: detector.id,
-        checkId: detector.id,
-        label: detector.title,
-        title: detector.title,
-        status: 'could_not_test',
-        reason: check.reason,
-      })
-    }
+      try {
+        const result = await detector.run(context)
+        return {
+          check: {
+            id: result.checkId,
+            checkId: result.checkId,
+            label: result.title,
+            title: result.title,
+            status: result.status,
+            reason: result.reason,
+          },
+          findings: result.findings,
+        }
+      } catch (err: unknown) {
+        const check = isTruncatedOrTimeout(err)
+        return {
+          check: {
+            id: detector.id,
+            checkId: detector.id,
+            label: detector.title,
+            title: detector.title,
+            status: 'could_not_test' as const,
+            reason: check.reason,
+          },
+          findings: [],
+        }
+      }
+    }),
+  )
+
+  for (const res of detectorResults) {
+    checks.push(res.check)
+    findings.push(...res.findings)
   }
 
   // 7. Calculate exposure score using pure computeExposureScore
