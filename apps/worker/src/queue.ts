@@ -1,4 +1,5 @@
 import PgBoss from 'pg-boss'
+import { getDatabaseSslConfig } from '@leaklens/security'
 import { PrismaClient } from '@prisma/client'
 import { computeFindingFingerprint } from '@leaklens/shared'
 import { runScan as defaultRunScan } from './pipeline/engine'
@@ -15,11 +16,12 @@ export interface RunScanJobData {
 export async function createWorkerQueue(connectionString?: string): Promise<PgBoss> {
   const conn =
     connectionString || process.env.DATABASE_URL || 'postgres://localhost:5432/leaklens'
-  const isSsl = conn.includes('sslmode=require') || conn.includes('supabase.com')
+  const ssl = getDatabaseSslConfig(conn)
+  const isSsl = Boolean(ssl)
   const sanitizedConn = isSsl ? conn.replace(/[?&]sslmode=[^&]+/, '') : conn
   const boss = new PgBoss({
     connectionString: sanitizedConn,
-    ssl: isSsl ? { rejectUnauthorized: false } : undefined,
+    ssl,
   })
 
   boss.on('error', error => {

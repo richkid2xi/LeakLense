@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import PgBoss from "pg-boss";
+import { getDatabaseSslConfig } from "@leaklens/security";
 import { createApp } from "./app";
 import { getPrismaClient } from "./db";
 import { registerScanWorker, processScanJob } from "@leaklens/worker";
@@ -25,11 +26,12 @@ async function bootstrap() {
 
   if (process.env.DATABASE_URL) {
     try {
-      const isSsl = process.env.DATABASE_URL.includes("sslmode=require") || process.env.DATABASE_URL.includes("supabase.com");
+      const ssl = getDatabaseSslConfig(process.env.DATABASE_URL);
+      const isSsl = Boolean(ssl);
       const sanitizedConn = isSsl ? process.env.DATABASE_URL.replace(/[?&]sslmode=[^&]+/, '') : process.env.DATABASE_URL;
       const boss = new PgBoss({
         connectionString: sanitizedConn,
-        ssl: isSsl ? { rejectUnauthorized: false } : undefined,
+        ssl,
       });
       boss.on("error", (error) => console.error("pg-boss queue error:", error));
       await boss.start();
@@ -49,12 +51,11 @@ async function bootstrap() {
             console.error(`[Scan Engine] Scan direct execution failed for ${data.verifiedHostname}:`, err);
           }
         });
-
         // Also send to pg-boss for persistent audit/queue logging
         try {
           await boss.send("run-scan", data);
-        } catch {
-          // Non-blocking since immediate execution is already running
+        } catch (e) {
+          console.warn("[Scan Engine] Could not persist to pg-boss queue, direct execution running:", e);
         }
       };
     } catch (err) {
@@ -62,7 +63,7 @@ async function bootstrap() {
     }
   }
 
-  // Startup recovery: complete any scans that were left in pending or stalled state
+  // Auto-resume any stalled or pending scans on startup
   try {
     const stalledScans = await prisma.scan.findMany({
       where: {
@@ -91,9 +92,13 @@ async function bootstrap() {
 
   const app = createApp({ prisma, scanEnqueuer });
 
-  app.listen(port, () => {
+  const server = app.listen(port, () => {
     console.log(`LeakLens API server running on port ${port}`);
   });
+
+  // Guard against slowloris and stalled connections
+  server.headersTimeout = 10000;
+  server.requestTimeout = 30000;
 }
 
 bootstrap().catch((err) => {
