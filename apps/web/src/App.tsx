@@ -1,34 +1,21 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { companionEvents } from "./lib/companion/events";
+import { companionController } from "./lib/companion/controller";
+import { Companion } from "./components/common/Companion";
 import { NodeNetwork } from "./components/common/NodeNetwork";
 import { MarketingView } from "./views/MarketingView";
 import type { AuthMode } from "./views/AuthScreen";
 import { supabase } from "./lib/supabase";
 
-const LoggedInApp = lazy(() =>
-  import("./views/LoggedInApp").then((m) => ({ default: m.LoggedInApp }))
-);
-const BlogView = lazy(() =>
-  import("./views/BlogView").then((m) => ({ default: m.BlogView }))
-);
+const LoggedInApp = lazy(() => import("./views/LoggedInApp").then((m) => ({ default: m.LoggedInApp })));
+const BlogView = lazy(() => import("./views/BlogView").then((m) => ({ default: m.BlogView })));
 
-const AuthScreen = lazy(() =>
-  import("./views/AuthScreen").then((m) => ({ default: m.AuthScreen }))
-);
+const AuthScreen = lazy(() => import("./views/AuthScreen").then((m) => ({ default: m.AuthScreen })));
 
 export { VerificationModal } from "./components/modals/VerificationModal";
 
 export type AppView =
-  | "marketing"
-  | "auth"
-  | "app"
-  | "verify"
-  | "badge_terms"
-  | "about_scanner"
-  | "terms"
-  | "privacy"
-  | "security"
-  | "blog";
+  "marketing" | "auth" | "app" | "verify" | "badge_terms" | "about_scanner" | "terms" | "privacy" | "security" | "blog";
 
 export default function App() {
   const [view, setView] = useState<AppView>(() => {
@@ -66,10 +53,7 @@ export default function App() {
   const extractUser = (session: any) => {
     if (!session?.user) return null;
     const u = session.user;
-    const name =
-      u.user_metadata?.full_name ||
-      u.user_metadata?.name ||
-      (u.email ? u.email.split("@")[0] : "User");
+    const name = u.user_metadata?.full_name || u.user_metadata?.name || (u.email ? u.email.split("@")[0] : "User");
     return { email: u.email || "", name };
   };
 
@@ -171,25 +155,74 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const companionRoute =
-      view === "terms" || view === "privacy" || view === "security"
-        ? "marketing"
-        : view;
+    const companionRoute = view === "terms" || view === "privacy" || view === "security" ? "marketing" : view;
     companionEvents.emit("route_changed", { route: companionRoute });
+  }, [view]);
+
+  // Global action handlers for navigation requested via Companion
+  useEffect(() => {
+    const unsubs = [
+      companionController.registerActionHandler("scan_my_app", () => {
+        if (view !== "marketing") {
+          setView("marketing");
+          window.history.pushState({}, "", "/");
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => {
+          document.querySelector<HTMLInputElement>("input[type='url'], input[name='url']")?.focus();
+        }, 150);
+      }),
+      companionController.registerActionHandler("see_coverage", () => {
+        if (view !== "marketing") {
+          setView("marketing");
+          window.history.pushState({}, "", "/");
+        }
+        window.location.hash = "#coverage";
+        setTimeout(() => {
+          document.getElementById("coverage")?.scrollIntoView({ behavior: "smooth" });
+        }, 120);
+      }),
+      companionController.registerActionHandler("what_do_you_check", () => {
+        if (view !== "marketing") {
+          setView("marketing");
+          window.history.pushState({}, "", "/");
+        }
+        window.location.hash = "#coverage";
+        setTimeout(() => {
+          document.getElementById("coverage")?.scrollIntoView({ behavior: "smooth" });
+        }, 120);
+      }),
+      companionController.registerActionHandler("how_verification_works", () => {
+        if (view !== "marketing") {
+          setView("marketing");
+          window.history.pushState({}, "", "/");
+        }
+        window.location.hash = "#how-it-works";
+        setTimeout(() => {
+          (document.getElementById("verification") || document.getElementById("how-it-works"))?.scrollIntoView({
+            behavior: "smooth",
+          });
+        }, 120);
+      }),
+    ];
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
   }, [view]);
 
   const activeLegalDoc =
     view === "badge_terms"
       ? "badge_terms"
       : view === "about_scanner"
-      ? "scanner_info"
-      : view === "terms"
-      ? "terms"
-      : view === "privacy"
-      ? "privacy"
-      : view === "security"
-      ? "disclosure"
-      : null;
+        ? "scanner_info"
+        : view === "terms"
+          ? "terms"
+          : view === "privacy"
+            ? "privacy"
+            : view === "security"
+              ? "disclosure"
+              : null;
 
   return (
     <>
@@ -295,6 +328,20 @@ export default function App() {
           />
         </Suspense>
       )}
+
+      {/* Global Companion V2 */}
+      <Companion
+        onNavigateCoverage={() => {
+          if (view !== "marketing") {
+            setView("marketing");
+            window.history.pushState({}, "", "/");
+          }
+          window.location.hash = "#coverage";
+          setTimeout(() => {
+            document.getElementById("coverage")?.scrollIntoView({ behavior: "smooth" });
+          }, 120);
+        }}
+      />
     </>
   );
 }

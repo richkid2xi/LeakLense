@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { companionEvents } from "../lib/companion/events";
+import { companionController } from "../lib/companion/controller";
 import { BRAND, builderBrands, checks, faqs } from "../constants/marketing";
-import { Companion } from "../components/common/Companion";
 import { Arrow, MaterialIcon } from "../components/common/MaterialIcon";
 import { Navbar } from "../components/common/Navbar";
 import { MicroLabel } from "../components/common/MicroLabel";
@@ -92,12 +92,13 @@ export function MarketingView({
   const showBadgeSection =
     import.meta.env.VITE_BADGES_ENABLED === "true" ||
     (typeof window !== "undefined" &&
-      (new URLSearchParams(window.location.search).get("preview") === "badges" ||
-       import.meta.env.DEV));
+      (new URLSearchParams(window.location.search).get("preview") === "badges" || import.meta.env.DEV));
 
-  const [botMessage, setBotMessage] = useState(
-    "Give me a deployed URL. I’ll look for the things your launch sprint politely ignored."
-  );
+  const handleFeedback = (msg: string) => {
+    if (msg) {
+      companionController.speak("url_feedback", msg, "normal");
+    }
+  };
 
   useEffect(() => {
     getPublicStats()
@@ -251,9 +252,10 @@ export function MarketingView({
           <span className={`hero-typewriter-cursor ${typingComplete ? "blink" : ""}`}>|</span>
         </h1>
         <p className="hero-copy">
-          {BRAND} checks websites you own for leaked keys, open databases, exposed files, and misconfigurations. Then it gives you the fix in plain English.
+          {BRAND} checks websites you own for leaked keys, open databases, exposed files, and misconfigurations. Then it
+          gives you the fix in plain English.
         </p>
-        <UrlForm onStart={beginScan} onFeedback={setBotMessage} />
+        <UrlForm onStart={beginScan} onFeedback={handleFeedback} />
         <p className="helper">
           You must prove you own or are authorised to scan the site. LeakLens will not scan unverified domains.
         </p>
@@ -289,7 +291,8 @@ export function MarketingView({
             Your keys shipped too.
           </h2>
           <p>
-            Modern frameworks and AI builders make it easy to deploy in hours. They can also make it easy to put sensitive secrets in public places.
+            Modern frameworks and AI builders make it easy to deploy in hours. They can also make it easy to put
+            sensitive secrets in public places.
           </p>
         </div>
         <div className="checklist">
@@ -428,7 +431,7 @@ export function MarketingView({
       <section className="closing grid-section reveal-target" id="scan">
         <MicroLabel>YOUR APP / YOUR CALL</MicroLabel>
         <h2>Check your app before someone else does.</h2>
-        <UrlForm compact onStart={beginScan} onFeedback={setBotMessage} />
+        <UrlForm compact onStart={beginScan} onFeedback={handleFeedback} />
         <p className="helper">Read-only scan. Ownership verification required.</p>
         <p className="scan-consent">
           By starting a scan, you agree to the{" "}
@@ -469,7 +472,18 @@ export function MarketingView({
             <a href="#findings">What we find</a>
             <a href="#coverage">Coverage</a>
             <a href="#safety">Safety</a>
-            <a href="/blog" className="footer-blog-link" onClick={(e) => { if (onNavigateBlog) { e.preventDefault(); onNavigateBlog(); } }}>Blog</a>
+            <a
+              href="/blog"
+              className="footer-blog-link"
+              onClick={(e) => {
+                if (onNavigateBlog) {
+                  e.preventDefault();
+                  onNavigateBlog();
+                }
+              }}
+            >
+              Blog
+            </a>
             {showBadgeSection && <a href="#badge">Badges</a>}
           </div>
           <div>
@@ -500,7 +514,13 @@ export function MarketingView({
             <button type="button" className="footer-link-btn" onClick={() => setLegalDocument("disclosure")}>
               Security & disclosure
             </button>
-            <a href="/blog/rss.xml" target="_blank" rel="noopener noreferrer" className="footer-link-btn" style={{ textDecoration: 'none', display: 'inline-block' }}>
+            <a
+              href="/blog/rss.xml"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-link-btn"
+              style={{ textDecoration: "none", display: "inline-block" }}
+            >
               RSS Feed
             </a>
           </div>
@@ -522,7 +542,6 @@ export function MarketingView({
           <span>POWERED BY LEAKLENS ENGINE · READ-ONLY EXPOSURE DETECTION</span>
         </div>
       </footer>
-      <Companion message={botMessage} />
       <BadgeVerifyModal
         isOpen={verifyModalOpen}
         initialQuery={verifyModalQuery}

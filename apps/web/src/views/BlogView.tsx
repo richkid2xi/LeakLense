@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { BlogPost } from "@leaklens/shared";
+import { companionEvents } from "../lib/companion/events";
 import { fetchBlogWeeks, fetchBlogWeek, fetchBlogPost, formatSourceDate } from "../lib/blogApi";
 import { MaterialIcon } from "../components/common/MaterialIcon";
 import { Navbar } from "../components/common/Navbar";
@@ -171,6 +172,18 @@ export function BlogView({
     });
   };
 
+  // Sync companion with active blog post data
+  useEffect(() => {
+    const target = modalPost || posts[0];
+    if (target) {
+      companionEvents.emit("blog_post_viewed", {
+        slug: target.slug,
+        title: target.title,
+        summary: target.summary || "",
+      });
+    }
+  }, [modalPost, posts]);
+
   const currentWeekMeta = weeks.find((w) => w.weekStart === selectedWeek);
 
   return (
@@ -236,9 +249,7 @@ export function BlogView({
                   aria-expanded={archiveDropdownOpen}
                   aria-label="Select week issue"
                 >
-                  <span className="dropdown-label">
-                    {currentWeekMeta?.formattedWeek || "Current Issue"}
-                  </span>
+                  <span className="dropdown-label">{currentWeekMeta?.formattedWeek || "Current Issue"}</span>
                   <MaterialIcon className="blog-icon-sm">
                     {archiveDropdownOpen ? "expand_less" : "expand_more"}
                   </MaterialIcon>
@@ -329,7 +340,7 @@ export function BlogView({
             {posts.map((post) => {
               const pubDateStr = formatSourceDate(post.publishedAtSource);
               const firstSentenceMatch = post.summary ? post.summary.match(/^.+?\.(?=\s|$)/) : null;
-              const teaser = firstSentenceMatch ? firstSentenceMatch[0] : (post.summary || "");
+              const teaser = firstSentenceMatch ? firstSentenceMatch[0] : post.summary || "";
 
               return (
                 <article
@@ -379,15 +390,8 @@ export function BlogView({
                   )}
 
                   {/* Card Actions: Read summary CTA & Share button */}
-                  <div
-                    className="blog-card-actions"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <button
-                      type="button"
-                      className="blog-action-read"
-                      onClick={() => openModalForPost(post)}
-                    >
+                  <div className="blog-card-actions" onClick={(e) => e.stopPropagation()}>
+                    <button type="button" className="blog-action-read" onClick={() => openModalForPost(post)}>
                       <span>Read summary</span>
                       <MaterialIcon className="blog-icon-sm">arrow_forward</MaterialIcon>
                     </button>

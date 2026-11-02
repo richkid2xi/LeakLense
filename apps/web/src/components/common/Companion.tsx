@@ -1,35 +1,65 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { MaterialIcon } from "./MaterialIcon";
-import {
-  companionController,
-  type ControllerSnapshot,
-  type CompanionActionType,
-} from "../../lib/companion/controller";
+import { companionController, type ControllerSnapshot } from "../../lib/companion/controller";
+import { CompanionPanel } from "./CompanionPanel";
 
-export function Companion({ message }: { message?: string }) {
-  const [snapshot, setSnapshot] = useState<ControllerSnapshot>(() =>
-    companionController.getSnapshot()
-  );
+export interface CompanionProps {
+  message?: string;
+  onNavigateCoverage?: () => void;
+}
+
+export function Companion({ message, onNavigateCoverage }: CompanionProps) {
+  const [snapshot, setSnapshot] = useState<ControllerSnapshot>(() => companionController.getSnapshot());
+  const containerRef = useRef<HTMLDivElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const prevIsPanelOpenRef = useRef(snapshot.isPanelOpen);
 
   useEffect(() => {
     return companionController.subscribe(setSnapshot);
   }, []);
 
-  // Listen for Escape key to dismiss bubble
+  // Restore focus to launcher when panel closes
+  useEffect(() => {
+    if (prevIsPanelOpenRef.current && !snapshot.isPanelOpen) {
+      launcherRef.current?.focus();
+    }
+    prevIsPanelOpenRef.current = snapshot.isPanelOpen;
+  }, [snapshot.isPanelOpen]);
+
+  // Click outside listener: close panel if clicked outside container
+  useEffect(() => {
+    if (!snapshot.isPanelOpen) return;
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        companionController.closePanel();
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [snapshot.isPanelOpen]);
+
+  // Listen for Escape key to dismiss bubble or close panel
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && snapshot.isOpen) {
-        companionController.dismissSpeech();
+      if (e.key === "Escape") {
+        if (snapshot.isPanelOpen) {
+          companionController.closePanel();
+        } else if (snapshot.isOpen) {
+          companionController.dismissSpeech();
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [snapshot.isOpen]);
+  }, [snapshot.isOpen, snapshot.isPanelOpen]);
 
   const activeText = snapshot.speech?.text || message;
-  const isBubbleVisible = snapshot.isOpen && Boolean(activeText) && !snapshot.isMuted;
+  // Speech bubble is only visible if panel is NOT open
+  const isBubbleVisible = !snapshot.isPanelOpen && snapshot.isOpen && Boolean(activeText) && !snapshot.isMuted;
 
-  // Icon mapping according to companion state
+  // Icon mapping according to companion state — NEVER use shield!
   const getIconForState = () => {
     switch (snapshot.state) {
       case "curious":
@@ -43,7 +73,8 @@ export function Companion({ message }: { message?: string }) {
       case "concerned":
         return "priority_high";
       case "serious":
-        return "shield";
+        // In serious state, use the robot mark — no shield icons allowed!
+        return "smart_toy";
       case "sleeping":
         return "bedtime";
       case "celebrating":
@@ -57,23 +88,38 @@ export function Companion({ message }: { message?: string }) {
   const handleBotClick = () => {
     if (snapshot.isSleeping) {
       companionController.poke();
-    } else if (isBubbleVisible) {
-      companionController.dismissSpeech();
     } else {
-      companionController.poke();
+      companionController.togglePanel();
     }
   };
 
-  const handleActionClick = (action: CompanionActionType, payload?: unknown) => {
-    companionController.triggerAction(action, payload);
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleBotClick();
+    }
   };
 
   return (
     <div
+      ref={containerRef}
       className={`companion companion--${snapshot.state} ${
         isBubbleVisible ? "open" : ""
-      } ${snapshot.isDocked ? "companion--docked" : ""}`}
+      } ${snapshot.isDocked ? "companion--docked" : ""} ${snapshot.isPanelOpen ? "companion--panel-open" : ""}`}
     >
+      {/* Interactive Contextual Panel */}
+      {snapshot.isPanelOpen && (
+        <CompanionPanel
+          contextMessage={snapshot.contextMessage}
+          actions={snapshot.actions}
+          isMuted={snapshot.isMuted}
+          onToggleMute={() => companionController.toggleMute()}
+          onClose={() => companionController.closePanel()}
+          onNavigateCoverage={onNavigateCoverage}
+        />
+      )}
+
+      {/* Proactive Speech Bubble */}
       {isBubbleVisible && (
         <div
           className="companion-note"
@@ -90,9 +136,7 @@ export function Companion({ message }: { message?: string }) {
               aria-label={snapshot.isMuted ? "Unmute companion" : "Hush companion"}
               title={snapshot.isMuted ? "Unmute" : "Hush"}
             >
-              <MaterialIcon>
-                {snapshot.isMuted ? "volume_off" : "volume_up"}
-              </MaterialIcon>
+              <MaterialIcon>{snapshot.isMuted ? "volume_off" : "volume_up"}</MaterialIcon>
             </button>
             <button
               type="button"
@@ -114,7 +158,7 @@ export function Companion({ message }: { message?: string }) {
                   key={`${act.action}-${index}`}
                   type="button"
                   className="companion-action-btn"
-                  onClick={() => handleActionClick(act.action, act.payload)}
+                  onClick={() => companionController.triggerAction(act.action, act.payload)}
                 >
                   {act.label}
                 </button>
@@ -124,15 +168,20 @@ export function Companion({ message }: { message?: string }) {
         </div>
       )}
 
+      {/* Floating Launcher Button */}
       <button
+        ref={launcherRef}
         type="button"
         className={`companion-bot companion-bot--${snapshot.state}`}
         onClick={handleBotClick}
-        aria-label={`LeakLens companion (${snapshot.state}). Click to interact.`}
-        title={`Companion: ${snapshot.state}`}
+        onKeyDown={handleKeyDown}
+        aria-expanded={snapshot.isPanelOpen}
+        aria-controls="companion-panel"
+        aria-label={`LeakLens companion (${snapshot.state}). Click to toggle assistant panel.`}
+        title={snapshot.isPanelOpen ? "Close companion panel" : `Companion: ${snapshot.state}`}
       >
-        <MaterialIcon>{getIconForState()}</MaterialIcon>
-        <i />
+        <MaterialIcon className="companion-launcher-icon">{getIconForState()}</MaterialIcon>
+        {snapshot.hasUnreadTip && <i className="companion-dot-active" aria-hidden="true" />}
       </button>
     </div>
   );

@@ -129,6 +129,7 @@ export function MaterialIcon({
   return (
     <svg
       className={`material-symbols-outlined material-icon ${className}`}
+      data-icon={iconName}
       style={style}
       viewBox="0 0 24 24"
       aria-hidden="true"
