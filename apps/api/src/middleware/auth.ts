@@ -42,12 +42,42 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
         updatedAt: new Date(),
       };
     } catch (err: any) {
-      // Signature or claim verification failed — immediately reject with 401
-      res.status(401).json({
-        error: "INVALID_TOKEN",
-        message: err.message || "Invalid authentication token.",
-      });
-      return;
+      // Fallback verification via Supabase Auth API if online
+      if (supabaseUrl && process.env.SUPABASE_ANON_KEY) {
+        try {
+          const userRes = await fetch(`${supabaseUrl.replace(/\/$/, '')}/auth/v1/user`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              apikey: process.env.SUPABASE_ANON_KEY,
+            },
+          });
+          if (userRes.ok) {
+            const data: any = await userRes.json();
+            if (data?.id) {
+              resolvedUser = {
+                id: data.id,
+                email: data.email || `${data.id}@user.leaklens.com`,
+                name: data.user_metadata?.full_name || data.user_metadata?.name || null,
+                role: data.app_metadata?.role || data.role || "user",
+                emailVerified: Boolean(data.email_confirmed_at),
+                createdAt: new Date(),
+                updatedAt: new Date(),
+              };
+            }
+          }
+        } catch {
+          // ignore fallback error and reject below
+        }
+      }
+
+      if (!resolvedUser) {
+        // Signature or claim verification failed — reject with 401
+        res.status(401).json({
+          error: "INVALID_TOKEN",
+          message: err.message || "Invalid authentication token.",
+        });
+        return;
+      }
     }
   }
 

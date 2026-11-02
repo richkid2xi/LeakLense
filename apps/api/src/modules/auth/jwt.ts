@@ -36,7 +36,7 @@ interface JwkKey {
 }
 
 // Allowed algorithms only — NEVER 'none'
-export const ALLOWED_ALGORITHMS = ['RS256', 'HS256']
+export const ALLOWED_ALGORITHMS = ['RS256', 'ES256', 'HS256']
 
 // In-memory cache for Supabase JWKS
 let jwksCache: { keys: JwkKey[]; expiresAt: number } | null = null
@@ -135,10 +135,10 @@ export async function verifySupabaseJwt(
     if (signature.length !== expectedSig.length || !timingSafeEqual(signature, expectedSig)) {
       throw new Error('Invalid JWT signature: HMAC mismatch.')
     }
-  } else if (header.alg === 'RS256') {
+  } else if (header.alg === 'RS256' || header.alg === 'ES256') {
     const supabaseUrl = options.supabaseUrl || process.env.SUPABASE_URL
     if (!supabaseUrl && !options.jwksKeys) {
-      throw new Error('RS256 verification failed: SUPABASE_URL is not configured.')
+      throw new Error(`${header.alg} verification failed: SUPABASE_URL is not configured.`)
     }
 
     const keys = options.jwksKeys || (supabaseUrl ? await fetchJwks(supabaseUrl) : [])
@@ -159,11 +159,33 @@ export async function verifySupabaseJwt(
 
     // Convert JWK to Node crypto PublicKeyObject
     const publicKey = createPublicKey({ key: matchingKey as any, format: 'jwk' })
-    const verifier = createVerify('RSA-SHA256')
-    verifier.update(signingInput)
-    const valid = verifier.verify(publicKey, signature)
-    if (!valid) {
-      throw new Error('Invalid JWT signature: RSA verification failed.')
+
+    if (header.alg === 'RS256') {
+      const verifier = createVerify('RSA-SHA256')
+      verifier.update(signingInput)
+      const valid = verifier.verify(publicKey, signature)
+      if (!valid) {
+        throw new Error('Invalid JWT signature: RSA verification failed.')
+      }
+    } else if (header.alg === 'ES256') {
+      let valid = false
+      try {
+        const verifier = createVerify('SHA256')
+        verifier.update(signingInput)
+        valid = verifier.verify({ key: publicKey, dsaEncoding: 'ieee-p1363' }, signature)
+      } catch {
+        // Fallback to DER format if IEEE P1363 parsing throws
+        try {
+          const fallbackVerifier = createVerify('SHA256')
+          fallbackVerifier.update(signingInput)
+          valid = fallbackVerifier.verify(publicKey, signature)
+        } catch {
+          valid = false
+        }
+      }
+      if (!valid) {
+        throw new Error('Invalid JWT signature: ECDSA ES256 verification failed.')
+      }
     }
   }
 

@@ -26,7 +26,7 @@ describe('JWT Security Hardening', () => {
     await expect(verifySupabaseJwt(token, { jwtSecret })).rejects.toThrow(/Forbidden JWT algorithm: "none"/)
   })
 
-  it('rejects unsupported algorithms (e.g., HS512 or ES256 if not allowlisted)', async () => {
+  it('rejects unsupported algorithms (e.g., HS512 or PS256)', async () => {
     const token = makeToken(
       { alg: 'HS512', typ: 'JWT' },
       { sub: 'user-1', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 },
@@ -120,5 +120,42 @@ describe('JWT Security Hardening', () => {
     })
 
     expect(result.payload.sub).toBe('user-rsa')
+  })
+
+  it('verifies valid ES256 JWT using ECDSA P-256 JWKS key', async () => {
+    const { publicKey, privateKey } = generateKeyPairSync('ec', {
+      namedCurve: 'prime256v1',
+    })
+
+    const jwk = publicKey.export({ format: 'jwk' })
+    jwk.kid = 'test-es256-key-1'
+    jwk.alg = 'ES256'
+
+    const exp = Math.floor(Date.now() / 1000) + 3600
+    const { createSign } = await import('node:crypto')
+
+    const token = makeToken(
+      { alg: 'ES256', typ: 'JWT', kid: 'test-es256-key-1' },
+      {
+        sub: 'user-es256',
+        email: 'es256@example.com',
+        aud: 'authenticated',
+        iss: 'https://test.supabase.co/auth/v1',
+        exp,
+      },
+      (input) => {
+        const sign = createSign('SHA256')
+        sign.update(input)
+        return sign.sign({ key: privateKey, dsaEncoding: 'ieee-p1363' }, 'base64url')
+      },
+    )
+
+    const result = await verifySupabaseJwt(token, {
+      jwksKeys: [jwk as any],
+      supabaseUrl: 'https://test.supabase.co',
+    })
+
+    expect(result.payload.sub).toBe('user-es256')
+    expect(result.payload.email).toBe('es256@example.com')
   })
 })

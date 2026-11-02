@@ -40,14 +40,20 @@ export function createApp(options: AppOptions = {}): Express {
   })
 
   // 3. Strict CORS with Exact Origin Allowlist (No Wildcards, No Reflected Origins)
-  const allowedOrigins = process.env.ALLOWED_ORIGINS
+  const defaultAllowedOrigins = [
+    'http://localhost:3000',
+    'http://localhost:5173',
+    'http://localhost:8443',
+    'http://127.0.0.1:3000',
+    'http://127.0.0.1:5173',
+    'http://127.0.0.1:8443',
+    'https://leaklens.com',
+    'https://www.leaklens.com',
+  ]
+  const envOrigins = process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim())
-    : [
-        'http://localhost:3000',
-        'http://localhost:5173',
-        'https://leaklens.com',
-        'https://www.leaklens.com',
-      ]
+    : []
+  const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...envOrigins])]
 
   app.use(
     cors({
@@ -56,6 +62,17 @@ export function createApp(options: AppOptions = {}): Express {
         if (!origin) return callback(null, true)
         if (allowedOrigins.includes(origin)) {
           return callback(null, true)
+        }
+        // In non-production, allow any localhost / 127.0.0.1 dev server
+        if (process.env.NODE_ENV !== 'production') {
+          try {
+            const parsed = new URL(origin)
+            if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+              return callback(null, true)
+            }
+          } catch {
+            // invalid URL format
+          }
         }
         return callback(new Error('CORS origin not allowed'))
       },
