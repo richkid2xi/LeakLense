@@ -61,3 +61,4 @@ analyze().catch((err) => {
   console.error('Bundle analysis failed:', err)
   process.exit(1)
 })
+

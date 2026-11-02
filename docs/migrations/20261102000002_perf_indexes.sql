@@ -17,3 +17,4 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS "findings_scanId_fingerprint_idx"
 -- 4. Composite index for user audit log chronological pagination
 CREATE INDEX CONCURRENTLY IF NOT EXISTS "audit_logs_userId_timestamp_idx" 
   ON "audit_logs"("userId", "timestamp" DESC);
+

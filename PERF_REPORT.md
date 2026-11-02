@@ -102,3 +102,4 @@ pnpm --filter @leaklens/api exec tsx ../../scripts/perf-backfill-scan-counts.ts
 
 1. **Database Colocation**: API, Worker, and Supabase are hosted in EU-West (London). Ensure both Railway instances and Supabase are deployed in the same cloud region (`eu-west-2`) to minimize network RTT to < 5ms.
 2. **Production Index Execution**: Run `docs/migrations/20261102000002_perf_indexes.sql` using Supabase SQL Editor during a low-traffic window. `CREATE INDEX CONCURRENTLY` ensures zero table locking during creation.
+

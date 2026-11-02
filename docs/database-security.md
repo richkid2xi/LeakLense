@@ -53,3 +53,4 @@ Production runtime services should never use the `postgres` superuser.
   3. Run the automated data integrity and zero-secret scan: `npx tsx apps/api/src/scripts/scan-db-for-secrets.ts`.
   4. Run the end-to-end test suite against the restored database: `pnpm test`.
   5. Tear down the temporary staging instance and record the drill result in the security audit log.
+

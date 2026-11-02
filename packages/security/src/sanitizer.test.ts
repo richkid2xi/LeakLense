@@ -35,3 +35,4 @@ describe('Security: Untrusted Content Sanitizer', () => {
     expect(sanitizeScannedUrl('/api/v1/auth', 'https://example.com')).toBe('https://example.com/api/v1/auth')
   })
 })
+

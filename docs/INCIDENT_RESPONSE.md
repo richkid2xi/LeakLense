@@ -148,3 +148,4 @@ This runbook documents emergency response procedures, kill switches, and key rot
    - Scanner logs never write target credentials, unmasked authorization tokens, or full binary payloads.
 2. **Log Retention**:
    - Production log streams on Railway and Vercel are configured with a 14-day maximum retention window.
+

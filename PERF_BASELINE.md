@@ -64,3 +64,4 @@ The following scripts are registered in `package.json` for reproducible testing:
 - `pnpm perf:seed`: Generates realistic volume (50 users, 200 domains, 5k scans, 50k findings, 20k audit entries).
 - `pnpm perf:api`: Executes concurrent endpoint benchmarks measuring min, p50, p95, max, and req/s.
 - `pnpm perf:web`: Analyzes web distribution bundles, chunk sizes, and gzip transfer costs.
+

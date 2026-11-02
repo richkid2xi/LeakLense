@@ -88,3 +88,4 @@ ALTER ROLE leaklens_worker SET idle_in_transaction_session_timeout = '30s';
 ALTER ROLE leaklens_migration SET statement_timeout = '300s';
 ALTER ROLE leaklens_migration SET lock_timeout = '30s';
 ALTER ROLE leaklens_migration SET idle_in_transaction_session_timeout = '60s';
+

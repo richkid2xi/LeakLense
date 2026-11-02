@@ -4,3 +4,4 @@ setTimeout(function () {
     document.documentElement.classList.add('is-ready')
   }
 }, 2500)
+

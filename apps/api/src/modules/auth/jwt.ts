@@ -205,3 +205,4 @@ export async function verifySupabaseJwt(
 
   return { header, payload }
 }
+

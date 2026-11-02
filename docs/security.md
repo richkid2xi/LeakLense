@@ -96,3 +96,4 @@ The following production configurations must be manually verified in the third-p
 - [ ] **DMARC Record**: Configure `_dmarc.leaklens.com` TXT record with `v=DMARC1; p=reject; rua=mailto:dmarc-reports@leaklens.com; aspf=s; adkim=s;`.
 - [ ] **CAA Records**: Configure `leaklens.com CAA 0 issue "letsencrypt.org"` (or designated certificate authority).
 - [ ] **DNSSEC**: Enable DNSSEC signing at your domain registrar.
+

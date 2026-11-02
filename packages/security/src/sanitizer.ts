@@ -75,3 +75,4 @@ export function sanitizeScannedUrl(rawUrl: string, baseUrl?: string): string | n
     return null
   }
 }
+

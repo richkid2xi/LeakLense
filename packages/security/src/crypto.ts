@@ -113,3 +113,4 @@ export function getDatabaseSslConfig(connectionUrl: string): DatabaseSslOptions 
     rejectUnauthorized: false,
   }
 }
+
