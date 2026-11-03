@@ -418,15 +418,21 @@ export async function assertDomainScanEligible(
       return { eligible: true, domain: { id: domain.id, hostname: domain.hostname } }
     }
 
-    // Proof was NOT found. If verification has expired or proof was removed:
-    await prisma.domain.update({
-      where: { id: domain.id },
-      data: { status: 'expired' },
-    })
-    throw new VerificationError(
-      `Ownership proof (DNS TXT, meta tag, or verification file) is no longer detected on '${domain.hostname}'. Please re-verify ownership before scanning.`,
-      403,
-    )
+    // Proof was not re-confirmed on this probe.
+    // If the 30-day window has expired, require re-verification:
+    if (!domain.expiresAt || isVerificationExpired(domain.expiresAt)) {
+      await prisma.domain.update({
+        where: { id: domain.id },
+        data: { status: 'expired' },
+      })
+      throw new VerificationError(
+        `Ownership proof (DNS TXT, meta tag, or verification file) is no longer detected on '${domain.hostname}', and the 30-day verification window has expired. Please re-verify ownership before scanning.`,
+        403,
+      )
+    }
+
+    // Domain is still within its active 30-day window!
+    return { eligible: true, domain: { id: domain.id, hostname: domain.hostname } }
   }
 
   if (domain.status !== 'verified' || !domain.verifiedAt) {

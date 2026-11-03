@@ -32,12 +32,22 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     try {
       const verified = await verifySupabaseJwt(token, { supabaseUrl });
       const { payload } = verified;
+
+      const isEmailVerified =
+        payload.email_confirmed_at !== undefined
+          ? Boolean(payload.email_confirmed_at)
+          : payload.email_verified !== undefined
+          ? Boolean(payload.email_verified)
+          : payload.user_metadata?.email_verified !== undefined
+          ? Boolean(payload.user_metadata?.email_verified)
+          : Boolean(payload.email && (payload.aud === "authenticated" || payload.role === "authenticated"));
+
       resolvedUser = {
         id: payload.sub,
         email: payload.email || `${payload.sub}@user.leaklens.com`,
         name: payload.user_metadata?.full_name || payload.user_metadata?.name || null,
         role: payload.app_metadata?.role || payload.role || "user",
-        emailVerified: Boolean(payload.email_confirmed_at),
+        emailVerified: isEmailVerified,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -54,12 +64,21 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
           if (userRes.ok) {
             const data: any = await userRes.json();
             if (data?.id) {
+              const isFallbackEmailVerified =
+                data.email_confirmed_at !== undefined
+                  ? Boolean(data.email_confirmed_at)
+                  : data.email_verified !== undefined
+                  ? Boolean(data.email_verified)
+                  : data.user_metadata?.email_verified !== undefined
+                  ? Boolean(data.user_metadata?.email_verified)
+                  : Boolean(data.email);
+
               resolvedUser = {
                 id: data.id,
                 email: data.email || `${data.id}@user.leaklens.com`,
                 name: data.user_metadata?.full_name || data.user_metadata?.name || null,
                 role: data.app_metadata?.role || data.role || "user",
-                emailVerified: Boolean(data.email_confirmed_at),
+                emailVerified: isFallbackEmailVerified,
                 createdAt: new Date(),
                 updatedAt: new Date(),
               };
