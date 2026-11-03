@@ -121,3 +121,7 @@ export async function lookupPublicBadge(query: string): Promise<PublicBadgeData>
 export async function getPublicBadge(publicId: string): Promise<PublicBadgeData> {
   return httpAdapter.getPublicBadge(publicId);
 }
+
+export async function deleteAccount(): Promise<void> {
+  return (adapter as any).deleteAccount ? (adapter as any).deleteAccount() : httpAdapter.deleteAccount();
+}

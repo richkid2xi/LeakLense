@@ -429,4 +429,7 @@ export const mockAdapter = {
       checkedAt: new Date().toISOString(),
     };
   },
+  async deleteAccount(): Promise<void> {
+    // mock clear
+  },
 };

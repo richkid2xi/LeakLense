@@ -400,13 +400,7 @@ export function LoggedInApp({
       danger: true,
       onConfirm: async () => {
         try {
-          for (const d of domains) {
-            try {
-              await api.deleteDomain(d.id);
-            } catch {
-              // ignore cascade errors
-            }
-          }
+          await api.deleteAccount();
           await supabase.auth.signOut();
           setDomains([]);
           setScans([]);

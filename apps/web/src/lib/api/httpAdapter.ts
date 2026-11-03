@@ -449,4 +449,9 @@ export const httpAdapter = {
     const res = await fetch(`${API_BASE}/api/public/badges/${encodeURIComponent(publicId)}`);
     return res.json();
   },
+  async deleteAccount(): Promise<void> {
+    await request<{ success: boolean }>('/account', {
+      method: 'DELETE',
+    });
+  },
 };

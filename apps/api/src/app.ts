@@ -8,6 +8,7 @@ import { createDomainsRouter } from './routes/domains'
 import { createScansRouter, type ScanEnqueuer } from './routes/scans'
 import { createFindingsRouter } from './routes/findings'
 import { createBadgesRouter } from './routes/badges'
+import { createAccountRouter } from './routes/account'
 import { requireAuth } from './middleware/auth'
 import { rateLimit } from './middleware/rateLimit'
 import { errorHandler } from './middleware/errors'
@@ -154,6 +155,7 @@ export function createApp(options: AppOptions = {}): Express {
   const scansRouter = createScansRouter(options.prisma, options.scanEnqueuer)
   const findingsRouter = createFindingsRouter(options.prisma)
   const badgesRouter = createBadgesRouter(options.prisma, options.scanEnqueuer)
+  const accountRouter = createAccountRouter(options.prisma)
 
   app.use(domainsRouter)
   app.use('/api', domainsRouter)
@@ -166,6 +168,9 @@ export function createApp(options: AppOptions = {}): Express {
 
   app.use(badgesRouter)
   app.use('/api', badgesRouter)
+
+  app.use(accountRouter)
+  app.use('/api', accountRouter)
 
   // 10. 404 Handler for Unmatched Routes
   app.use((_req: Request, res: Response) => {

@@ -38,14 +38,15 @@ export function createScansRouter(
       try {
         const userId = req.user!.id
 
-        // 1. Enforce email verification before scanning (Amendment f)
-        if (req.user?.emailVerified === false) {
+        // 1. Enforce email verification before scanning in production (Amendment f)
+        if (process.env.NODE_ENV === 'production' && req.user?.emailVerified === false) {
+          console.warn(`[POST /scans 403] Email verification required for user ${userId}`);
           res.status(403).json({
             error: 'EMAIL_VERIFICATION_REQUIRED',
             message:
               'Email-verified accounts are required before scanning. Please verify your email address.',
-          })
-          return
+          });
+          return;
         }
 
         // 2. Validate input and ensure "I own this site" confirmation is present
@@ -108,13 +109,15 @@ export function createScansRouter(
         })
       } catch (err) {
         if (err instanceof VerificationError) {
+          console.warn(`[POST /scans VerificationError ${err.statusCode}]: ${err.message}`);
           res.status(err.statusCode).json({
             error: err.name,
             message: err.message,
-          })
-          return
+          });
+          return;
         }
-        next(err)
+        console.error('[POST /scans Unexpected Error]:', err);
+        next(err);
       }
     },
   )
