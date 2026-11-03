@@ -2460,7 +2460,7 @@ body:has(.app-shell),
     padding: 20px 16px 60px;
   }
   .app-content {
-    padding-bottom: 96px; /* Space for mobile companion */
+    padding-bottom: 0;
   }
 
   .companion {
@@ -6937,14 +6937,22 @@ pre {
   }
 }
 
-/* Ensure mobile pages reserve bottom clearance so companion never covers content */
+/* Ensure mobile pages reserve bottom clearance so companion never covers content,
+   applying clearance to footers or bottom-most content rather than main to prevent white space gaps */
 @media (max-width: 768px) {
-  main,
-  .blog-page-container,
-  .verify-container,
-  .app-screen,
+  main > footer,
+  .blog-footer,
+  .app-screen {
+    padding-bottom: calc(18px + max(88px, calc(env(safe-area-inset-bottom, 0px) + 88px))) !important;
+  }
+  .blog-footer {
+    padding-bottom: calc(32px + max(88px, calc(env(safe-area-inset-bottom, 0px) + 88px))) !important;
+  }
+  main {
+    padding-bottom: 0 !important;
+  }
   .app-content {
-    padding-bottom: max(88px, calc(env(safe-area-inset-bottom, 0px) + 88px));
+    padding-bottom: 0 !important;
   }
 }
 /* =============================================================================

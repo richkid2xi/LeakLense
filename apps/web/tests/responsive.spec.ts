@@ -236,8 +236,9 @@ test.describe('Responsive Layout Specification & Zero-Overflow Audits', () => {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
 
       const bottomPadding = await page.evaluate(() => {
-        const main = document.querySelector('main');
-        return main ? parseFloat(window.getComputedStyle(main).paddingBottom) : 0;
+        const footers = document.querySelectorAll('footer');
+        const footer = footers[footers.length - 1];
+        return footer ? parseFloat(window.getComputedStyle(footer).paddingBottom) : 0;
       });
 
       expect(bottomPadding).toBeGreaterThanOrEqual(80);
