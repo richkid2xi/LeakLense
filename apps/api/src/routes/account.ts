@@ -16,35 +16,67 @@ export function createAccountRouter(prismaClient?: PrismaClient): Router {
   router.delete('/account', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const userId = req.user!.id
+      const userEmail = req.user?.email
+
+      console.log(`[DELETE /account] Purging account for user: ${userId} (${userEmail || 'no-email'})`)
 
       // 1. Delete user from Postgres public schema (Prisma onDelete: Cascade handles all tables:
       // domains, scans, findings, check_runs, verifications, badges, audit_logs)
       try {
-        await prisma.user.delete({
-          where: { id: userId },
+        await prisma.user.deleteMany({
+          where: {
+            OR: [
+              { id: userId },
+              ...(userEmail ? [{ email: userEmail }] : []),
+            ],
+          },
         })
       } catch (err: any) {
-        if (err?.code !== 'P2025') {
-          console.warn('[DELETE /account] Warning deleting public.users:', err?.message || err)
-        }
+        console.warn('[DELETE /account] Warning deleting public.users:', err?.message || err)
       }
 
-      // 2. Permanently delete user from Supabase Auth schema (auth.users)
-      // This directly cascades and destroys auth.identities (passwords/OAuth), auth.sessions,
-      // refresh tokens, MFA factors, ensuring credentials cannot be used to log in again.
+      // 2. Explicitly delete from auth.identities (passwords, Google, GitHub credentials)
       try {
         await prisma.$executeRawUnsafe(
-          'DELETE FROM auth.users WHERE id = $1::uuid',
+          'DELETE FROM auth.identities WHERE user_id = $1::uuid',
           userId
         )
-      } catch (authErr: any) {
-        console.warn('[DELETE /account] Warning deleting from auth.users via SQL:', authErr?.message || authErr)
+      } catch (idErr: any) {
+        console.warn('[DELETE /account] Warning deleting auth.identities:', idErr?.message || idErr)
       }
 
-      // 3. Invalidate in-memory sync cache
+      // 3. Explicitly delete from auth.sessions and refresh tokens
+      try {
+        await prisma.$executeRawUnsafe(
+          'DELETE FROM auth.sessions WHERE user_id = $1::uuid',
+          userId
+        )
+      } catch (sessErr: any) {
+        console.warn('[DELETE /account] Warning deleting auth.sessions:', sessErr?.message || sessErr)
+      }
+
+      // 4. Permanently delete user from Supabase Auth schema (auth.users) by ID and email
+      try {
+        if (userEmail) {
+          await prisma.$executeRawUnsafe(
+            'DELETE FROM auth.users WHERE id = $1::uuid OR email = $2',
+            userId,
+            userEmail
+          )
+        } else {
+          await prisma.$executeRawUnsafe(
+            'DELETE FROM auth.users WHERE id = $1::uuid',
+            userId
+          )
+        }
+      } catch (authErr: any) {
+        console.error('[DELETE /account] Error deleting from auth.users via SQL:', authErr?.message || authErr)
+      }
+
+      // 5. Invalidate in-memory sync cache
       invalidateUserCache(userId)
 
-      // 4. Optionally delete user from Supabase Auth admin API if service role key is present
+      // 6. Optionally also notify Supabase Auth admin API if service role key is present
       const supabaseUrl = process.env.SUPABASE_URL
       const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
       if (supabaseUrl && serviceRoleKey) {
@@ -60,6 +92,8 @@ export function createAccountRouter(prismaClient?: PrismaClient): Router {
           // Ignore if already deleted by SQL
         }
       }
+
+      console.log(`[DELETE /account] Account purge complete for ${userId}`)
 
       res.status(200).json({
         success: true,

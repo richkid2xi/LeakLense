@@ -402,6 +402,12 @@ export function LoggedInApp({
         try {
           await api.deleteAccount();
           await supabase.auth.signOut();
+          try {
+            localStorage.clear();
+            sessionStorage.clear();
+          } catch {
+            // safe fallback
+          }
           setDomains([]);
           setScans([]);
           setFindings([]);
