@@ -1504,7 +1504,7 @@ export function LoggedInApp({
                       ))}
                     </div>
                   </div>
-                  <div className="scan-meta">
+                  <div className="scan-meta" role="region" aria-label="Scan Metadata">
                     <div className="scan-meta-grid">
                       <div className="scan-meta-item">
                         <span className="scan-meta-label">SCAN ID</span>
@@ -1532,13 +1532,16 @@ export function LoggedInApp({
                       </div>
                       <div className="scan-meta-item">
                         <span className="scan-meta-label">STATUS</span>
-                        <span className="scan-meta-value">
-                          {scans.find((s) => s.id === activeScanId)?.status === "complete" ? "COMPLETE" : "JUST NOW"}
+                        <span className="scan-meta-value scan-meta-status">
+                          <span className="scan-meta-status-pill">
+                            {scans.find((s) => s.id === activeScanId)?.status === "complete" ? "COMPLETE" : "JUST NOW"}
+                          </span>
                         </span>
                       </div>
                     </div>
                     <button type="button" className="compare-rescan-btn" onClick={() => nav("compare")}>
-                      COMPARE RESCAN <MaterialIcon>arrow_forward</MaterialIcon>
+                      <span>COMPARE RESCAN</span>
+                      <MaterialIcon>arrow_forward</MaterialIcon>
                     </button>
                   </div>
                   <div className="detected-stack">

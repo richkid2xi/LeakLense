@@ -176,3 +176,11 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
   next();
 }
+
+/**
+ * Evict a user from the in-memory sync cache upon account deletion or role revocation.
+ */
+export function invalidateUserCache(userId: string): void {
+  userUpsertCache.delete(userId);
+}
+
