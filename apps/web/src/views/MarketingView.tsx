@@ -259,11 +259,6 @@ export function MarketingView({
         <p className="helper">
           You must prove you own or are authorised to scan the site. LeakLens will not scan unverified domains.
         </p>
-        <p className="scan-consent">
-          By starting a scan, you confirm you’re authorised and agree to the{" "}
-          <button onClick={() => setLegalDocument("terms")}>Terms of Service</button> and acknowledge the{" "}
-          <button onClick={() => setLegalDocument("privacy")}>Privacy Policy</button>.
-        </p>
         <HeroScanCard />
       </section>
 

@@ -6938,6 +6938,257 @@ pre {
     padding-bottom: max(88px, calc(env(safe-area-inset-bottom, 0px) + 88px));
   }
 }
+/* =============================================================================
+   Dashboard & Workspace Mobile Responsiveness Overhauls
+   ============================================================================= */
 
+/* Dashboard & App Screen titles on mobile */
+@media (max-width: 640px) {
+  .app-page-title.row-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .app-page-title.row-title .button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .app-page-title h1 {
+    font-size: clamp(32px, 8vw, 44px);
+    margin: 10px 0 8px;
+    line-height: 1.05;
+  }
+}
 
+/* Apps Grid & Cards Mobile Overhaul */
+@media (max-width: 860px) {
+  .apps-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px;
+    width: 100%;
+  }
+}
 
+@media (max-width: 640px) {
+  .app-card {
+    min-height: auto !important;
+    padding: 18px 16px !important;
+  }
+  .app-card > div {
+    margin-bottom: 20px !important;
+  }
+  .app-card h3 {
+    font-size: clamp(22px, 5.5vw, 28px) !important;
+    line-height: 1.15;
+    margin: 8px 0 6px !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .app-card code {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 16px;
+  }
+  .app-card footer {
+    margin-top: 20px !important;
+    padding: 14px 0 0 !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+  .app-card-score-col {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .app-card-btn-wrap {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+  .app-card-btn-wrap .button {
+    flex: 1 1 0px;
+    min-height: 40px;
+    justify-content: center;
+    margin-right: 0 !important;
+    white-space: nowrap;
+  }
+  .app-card-remove-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .empty-app-card {
+    min-height: 200px !important;
+    padding: 24px 16px !important;
+  }
+}
+
+/* Builder selection and check boxes on mobile */
+@media (max-width: 640px) {
+  .builder-select {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px;
+    border: none !important;
+  }
+  .builder-select button {
+    border: 1px solid var(--hairline) !important;
+    border-radius: 3px !important;
+    min-height: 44px;
+    padding: 10px 8px !important;
+    text-align: center;
+  }
+  .builder-select button:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-checks {
+    grid-template-columns: 1fr !important;
+  }
+  .app-checks label {
+    padding: 12px 6px;
+    font-size: 13.5px;
+  }
+}
+
+/* Compare Rescans screen on mobile */
+@media (max-width: 640px) {
+  .compare-scores {
+    grid-template-columns: 1fr !important;
+    gap: 12px;
+  }
+  .compare-scores > div {
+    padding: 20px 16px !important;
+    text-align: center;
+  }
+  .compare-scores strong {
+    font-size: clamp(48px, 12vw, 64px) !important;
+    margin-top: 8px !important;
+  }
+  .compare-dropdowns-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+  }
+  .compare-arrow-divider {
+    transform: rotate(90deg);
+    margin: 0 auto;
+    height: 24px;
+  }
+}
+
+/* Badge Modal / Panel Responsive Overhaul */
+@media (max-width: 600px) {
+  .badge-modal {
+    width: calc(100vw - 24px) !important;
+    max-height: 94vh !important;
+    padding: 16px !important;
+    margin: 12px auto !important;
+    box-sizing: border-box;
+  }
+  .badge-control-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 12px !important;
+  }
+  .badge-control-row .button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .badge-settings-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  .badge-renewal-box {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 12px !important;
+  }
+  .badge-renewal-box .button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .badge-actions-footer {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+  .badge-direct-links {
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .badge-direct-links .button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .badge-actions-footer .danger-text {
+    text-align: center;
+    padding: 10px;
+    min-height: 44px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* Badge Showcase Landing Section on mobile */
+@media (max-width: 480px) {
+  .badge-preview-top {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+  .badge-style-segmented {
+    width: 100% !important;
+    display: flex;
+  }
+  .badge-segment-btn {
+    flex: 1 1 0px !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    justify-content: center;
+  }
+  .badge-showcase-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .badge-showcase-actions .button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .badge-terms-link {
+    justify-content: center;
+    min-height: 44px;
+    width: 100%;
+  }
+  .badge-svg-wrap {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  .badge-svg-wrap svg {
+    max-width: 100% !important;
+    height: auto !important;
+    display: block;
+  }
+  .badge-live-canvas {
+    padding: 16px 12px !important;
+    min-height: 105px !important;
+    height: auto !important;
+  }
+}

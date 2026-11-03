@@ -355,6 +355,54 @@ test.describe('Responsive Layout Specification & Zero-Overflow Audits', () => {
       expect(segmentedInfo.buttonCount).toBe(3);
       expect(segmentedInfo.allOnSameRow).toBe(true);
     });
+
+    test('hero section is decluttered: no redundant privacy agreement in hero fold', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      const heroClutter = await page.evaluate(() => {
+        const hero = document.querySelector('.hero');
+        const heroConsent = hero?.querySelector('.scan-consent');
+        const helper = hero?.querySelector('.helper');
+        return {
+          hasHeroConsent: Boolean(heroConsent),
+          helperText: helper?.textContent?.trim(),
+        };
+      });
+
+      expect(heroClutter.hasHeroConsent).toBe(false);
+      expect(heroClutter.helperText).toContain('You must prove you own or are authorised');
+    });
+
+    test('at 360px: badge showcase actions stack with full-width tap targets', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto('/?preview=badges#badge', { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => {
+        document.querySelectorAll('.reveal-target').forEach((el) => el.classList.add('is-visible'));
+      });
+
+      const actionsInfo = await page.evaluate(() => {
+        const actions = document.querySelector('.badge-showcase-actions');
+        const primaryBtn = actions?.querySelector('.button.primary');
+        const termsLink = actions?.querySelector('.badge-terms-link');
+        const actionsComputed = actions ? window.getComputedStyle(actions) : null;
+        const btnComputed = primaryBtn ? window.getComputedStyle(primaryBtn) : null;
+
+        return {
+          flexDirection: actionsComputed?.flexDirection,
+          btnWidth: primaryBtn?.getBoundingClientRect().width,
+          containerWidth: actions?.getBoundingClientRect().width,
+          btnHeight: primaryBtn?.getBoundingClientRect().height,
+          termsHeight: termsLink?.getBoundingClientRect().height,
+        };
+      });
+
+      expect(actionsInfo.flexDirection).toBe('column');
+      expect(actionsInfo.btnHeight).toBeGreaterThanOrEqual(44);
+      expect(actionsInfo.termsHeight).toBeGreaterThanOrEqual(44);
+      // Button takes full width of container
+      expect(actionsInfo.btnWidth).toBeCloseTo(actionsInfo.containerWidth!, -1);
+    });
   });
 });
 
