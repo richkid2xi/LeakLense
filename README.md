@@ -4,7 +4,7 @@
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7%20strict-blue?style=flat-square)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19.0-61dafb?style=flat-square)](https://react.dev/)
-[![Node.js](https://img.shields.io/badge/Node.js-20%2B%20%7C%2022%20LTS-green?style=flat-square)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22%20LTS-green?style=flat-square)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
 
 LeakLens is a focused, educational security scanner that inspects public, client-facing web assets to identify exposures in deployed web applications. It is tailored for projects built with AI coding assistants (such as Lovable, Bolt.new, Cursor, and v0) as well as modern React, Vite, and Next.js applications.
@@ -38,10 +38,9 @@ Rather than claiming unprovable guarantees, LeakLens relies on concrete mechanis
 6. [Design & User Experience](#6-design--user-experience)
 7. [Monorepo Architecture](#7-monorepo-architecture)
 8. [Installation & Setup](#8-installation--setup)
-9. [Running Tests](#9-running-tests)
-10. [Security & Responsible Use](#10-security--responsible-use)
-11. [Planned Roadmap](#11-planned-roadmap)
-12. [License](#12-license)
+9. [Security & Responsible Use](#9-security--responsible-use)
+10. [Technical Documentation](#10-technical-documentation)
+11. [License](#11-license)
 
 ---
 
@@ -63,7 +62,7 @@ LeakLens acts as a passive observer of public assets, identifying these issues w
 
 ## 2. Case Study: Self-Test Validation
 
-To validate the scanner's real-world behavior, a self-test deployment was created with deliberately planted, fake exposures:
+To validate the scanner's real-world behavior, a self-test deployment was evaluated against deliberately planted test conditions:
 
 ### Planted Test Conditions (All Values Fake)
 
@@ -84,7 +83,7 @@ To validate the scanner's real-world behavior, a self-test deployment was create
    - **Protected Source Map**: Recorded HTTP 403 on the source map probe and reported the check as `passed`, avoiding a false alert for an inaccessible map.
    - **Public Keys Ignored**: Intentionally public tokens (such as Stripe `pk_test_...` and Supabase anon JWTs) were recognized by the allowlist and omitted from findings.
 3. **Score Calculation**:
-   Running the scoring function on these findings placed the target in the **Critical exposure** band (raw score under 30), driven by the presence of multiple critical secret exposures and high-severity Git metadata.
+   Running the scoring function placed the target in the **Critical exposure** band (raw score under 30), driven by the presence of multiple critical secret exposures and high-severity Git metadata.
 
 ---
 
@@ -94,209 +93,122 @@ LeakLens categorizes checks into implemented detectors and planned extensions de
 
 ### Check Registry & Status
 
-| Check ID              | Title                                                     | Category      | Status in Engine |
-| :-------------------- | :-------------------------------------------------------- | :------------ | :--------------- |
-| `LL-CHECK-KEYS`       | Secret and API keys exposed in public JavaScript          | Secrets       | **Implemented**  |
-| `LL-CHECK-ENV`        | Publicly reachable .env files                             | Configuration | **Implemented**  |
-| `LL-CHECK-GIT`        | Publicly reachable .git repository metadata               | Configuration | **Implemented**  |
-| `LL-CHECK-SOURCEMAPS` | Public production source maps                             | Configuration | **Implemented**  |
-| `LL-CHECK-CORS`       | Overly permissive CORS settings                           | Network       | **Implemented**  |
-| `LL-CHECK-SUPA-ANON`  | Supabase tables readable without login                    | Database      | **Implemented**  |
-| `LL-CHECK-STORAGE`    | Public storage buckets (S3, GCS, Supabase)                | Storage       | **Implemented**  |
-| `LL-CHECK-FIREBASE`   | Open Firebase database rules (RTDB & Firestore)           | Database      | **Implemented**  |
+| Check ID | Title | Category | Status in Engine |
+| :--- | :--- | :--- | :--- |
+| `LL-CHECK-KEYS` | Secret and API keys exposed in public JavaScript | Secrets | **Implemented** |
+| `LL-CHECK-ENV` | Publicly reachable .env files | Configuration | **Implemented** |
+| `LL-CHECK-GIT` | Publicly reachable .git directory | Configuration | **Implemented** |
+| `LL-CHECK-SOURCEMAPS` | Exposed production JavaScript source maps | Source Code | **Implemented** |
+| `LL-CHECK-CORS` | Overly permissive CORS misconfiguration | Network / API | **Implemented** |
+| `LL-CHECK-SUPA-ANON` | Exposed Supabase anon key with unauthenticated table access | BaaS & Database | **Implemented** |
+| `LL-CHECK-STORAGE` | Publicly listable cloud storage buckets (S3, GCS, Supabase) | Cloud Storage | **Implemented** |
+| `LL-CHECK-FIREBASE` | Open Firebase database rules | BaaS & Database | **Implemented** |
 
-### Scanner Execution Pipeline
-
-The background worker pipeline (`apps/worker/src/pipeline/engine.ts`) executes five sequential stages:
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        Scan Pipeline Stages                            │
-├────────────┬───────────────────────────────────────────────────────────┤
-│ Stage 0    │ Fetching app                                              │
-│            │ Fetches root URL, follows verified redirects, captures    │
-│            │ HTTP headers and initial HTML body.                       │
-├────────────┼───────────────────────────────────────────────────────────┤
-│ Stage 1    │ Reading bundle                                            │
-│            │ Discovers scripts, dynamic chunks, preloads (BFS depth 3);│
-│            │ downloads script bodies and extracts source map URLs.     │
-├────────────┼───────────────────────────────────────────────────────────┤
-│ Stage 2    │ Checking Supabase & Firebase                              │
-│            │ Passively identifies framework and provider signatures    │
-│            │ in DOM and asset text (React, Vite, Supabase, Firebase).  │
-├────────────┼───────────────────────────────────────────────────────────┤
-│ Stage 3    │ Checking storage & CORS                                   │
-│            │ Evaluates CORS preflight headers and runs registered      │
-│            │ detector modules against extracted context.               │
-├────────────┼───────────────────────────────────────────────────────────┤
-│ Stage 4    │ Building report                                           │
-│            │ Consolidates findings, executes scoring algorithm, and    │
-│            │ records check run results to database.                    │
-└────────────┴───────────────────────────────────────────────────────────┘
-```
+Planned extensions such as subdomain takeover detection and DNS zone record audits are explicitly cataloged in the shared check definitions and will be implemented in future releases.
 
 ---
 
 ## 4. Limitations & Exclusions
 
-LeakLens is a lightweight reconnaissance tool focused strictly on publicly accessible client-side exposures. **It does not perform penetration testing, exploit development, or comprehensive vulnerability assessments.**
+To maintain safe, legal, and reliable operation, LeakLens enforces strict scope boundaries:
 
-As defined in `packages/shared/src/check.ts` (`EXPLICIT_EXCLUSIONS`), LeakLens explicitly excludes:
-
-- Server, operating system, and network infrastructure vulnerabilities.
-- WordPress and third-party CMS plugin or theme vulnerabilities.
-- Malware identification or compromised system remediation.
-- Business logic flaws in application source code.
-- Protected endpoints requiring authentication or credentials.
-- Private code repository analysis.
-- DNS zone configuration and email security (SPF, DKIM, DMARC, CAA).
-- Subdomain takeover detection.
-- Vulnerabilities within external third-party services.
-- Denial-of-service, load testing, and performance degradation checks.
-
-Every scan report includes the disclosure caption:
-
-> _"Based only on the checks listed. Not a full security audit."_
+- **Ownership Required**: You can only scan hostnames where you have completed cryptographic DNS, meta tag, or hosted file verification.
+- **Client-Side Asset Scope**: LeakLens analyzes only public client-facing assets (HTML, JavaScript bundles, public files, and publicly exposed BaaS endpoints). It does not test internal network infrastructure, authenticated dashboards, private APIs, or server operating systems.
+- **Strictly Passive Testing**: Scans consist exclusively of read-only HTTP `GET`, `OPTIONS`, and passive read `POST` requests. LeakLens never fuzzes endpoints, never injects malicious payloads, never executes exploits, and never attempts brute-force logins.
+- **No Certification**: A score of 100 indicates only that none of the supported checks detected exposures on the target's public assets at the time of the scan. It does not certify that the application is secure or free of vulnerabilities.
 
 ---
 
 ## 5. How the Engine Works
 
-### 5.1. Verification Engine
+### 5.1 Verification Engine
 
-To ensure scans target only authorized domains, LeakLens requires ownership verification before initiating probes (`packages/shared/src/verification.ts` and `apps/api/src/modules/verification`):
+Before a domain can be scanned, ownership must be validated through one of three challenge methods:
 
-- **Supported Verification Methods**:
-  1. **DNS TXT Record**: Probes `_leaklens.<domain>` for a TXT record containing `leaklens-verification=ll_<token>`.
-  2. **HTML Meta Tag**: Inspects the homepage HTML `<head>` for `<meta name="leaklens-verification" content="<token>" />`.
-  3. **Verification File**: Requests `/.well-known/leaklens.txt` expecting content `leaklens-verification=ll_<token>`.
-- **Public Suffix Rejection**: Uses the Mozilla Public Suffix List (`publicSuffix.ts`) to reject registrations of platform multi-tenant roots (such as `vercel.app`, `netlify.app`, or `pages.dev`). Users must verify their distinct tenant subdomain or custom apex.
-- **30-Day Expiration & Auto-Renewal**: Verifications expire 30 days after confirmation. Rescans re-validate the ownership challenge; if proof remains active, verification is automatically extended for 30 days.
+1. **DNS TXT Record**: Creating a TXT record at `_leaklens.<domain>` with the value `leaklens-verification=<token>`.
+2. **HTML Meta Tag**: Placing `<meta name="leaklens-verification" content="<token>" />` inside the `<head>` of the root page.
+3. **Hosted File**: Hosting a text file at `/.well-known/leaklens.txt` containing `leaklens-verification=<token>`.
 
-### 5.2. Network Sandbox & SSRF Isolation
+Verification tokens expire after 30 days of inactivity. Scanning an active domain automatically extends its verification window. Platform root domains (`vercel.app`, `pages.dev`, `netlify.app`, `lovable.app`) cannot be claimed as root hostnames; users must verify their dedicated subdomains.
 
-All outbound HTTP requests from the scanner use a hardened networking layer (`packages/security`):
+### 5.2 Network Sandbox & SSRF Isolation
 
-- **SSRF Prevention (`network.ts`)**: Resolves DNS before socket creation and blocks private and sensitive ranges:
-  - Loopback (`127.0.0.0/8`, `::1`)
-  - Private subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`)
-  - Cloud Instance Metadata Services (`169.254.169.254`)
-  - Shared CGNAT address spaces (`100.64.0.0/10`)
-  - IPv4-mapped IPv6 representations
-- **IP-Pinned Undici Dispatcher (`http.ts`)**: Prevents Time-of-Check to Time-of-Use (TOCTOU) DNS rebinding attacks by binding the connection socket directly to the validated IP address while preserving the original `Host` header and SNI for TLS negotiation.
-- **Scanner User-Agent**: Outbound requests declare identification:
-  ```
-  User-Agent: LeakLens-Scanner/1.0 (+https://leaklens.com/about-scanner)
-  ```
+Every outbound request passes through a dedicated network sandbox (`packages/security`):
 
-### 5.3. Detection Engine
+- **Private Network Blocking**: Automatically rejects loopback (`127.0.0.0/8`), private (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local (`169.254.0.0/16`), multicast, and carrier-grade NAT address ranges.
+- **Cloud Metadata Protection**: Blocks access to cloud metadata endpoints (`169.254.169.254`) and IPv6 equivalents.
+- **DNS Resolution Pinning**: Resolves hostnames prior to connection and pins the validated IP address to prevent DNS rebinding attacks.
+- **Strict Method and Payload Controls**: Restricts HTTP verbs to `GET` and `OPTIONS`, caps response sizes at 2 MB per asset, and enforces an 8-second timeout per request.
 
-Detectors evaluate client-side assets using passive analysis:
+### 5.3 Detection Engine
 
-- **Deep Chunk Discovery (`packages/detectors/src/discovery/chunks.ts`)**: Breadth-first search (BFS) up to depth 3, max 60 files, max 25 MB total, max 5 MB per file, concurrency 4, de-duplicated by normalized URL. Discovers script tags, modulepreload links, dynamic imports (`import("...")`), Vite `__vite__mapDeps`, Webpack chunk maps and `publicPath`, Next.js build manifests (`_buildManifest.js`, `_ssgManifest.js`), Service Worker precache manifests (`self.__WB_MANIFEST`), and `sourceMappingURL` targets. Strictly scope-locked to the verified hostname; third-party assets are recorded as `"not scanned: third-party host"` and never fetched. Hitting any limit marks the secrets check as `could_not_test` (partial) with the reason, never a false pass.
-- **Comprehensive Key Formats (`packages/detectors/src/secrets`)**: Matches verified patterns across all major providers with linear-time safe regexes (tested against pathological 5 MB inputs without ReDoS):
-  - **Supabase**: Service_role JWT (`payload.role === 'service_role'`) and new secret key format (`sbs_[a-zA-Z0-9_-]{32,}`).
-  - **Paystack**: Secret keys (`sk_live_...`, `sk_test_...` with 40 hex chars). Public `pk_live_...` and `pk_test_...` are allowlisted.
-  - **Flutterwave**: Secret keys (`FLWSECK-...-X`, `FLWSECK_TEST-...-X`). Public `FLWPUBK-...` are allowlisted.
-  - **Anthropic**: API keys (`sk-ant-api03-...`, `sk-ant-admin01-...`, `sk-ant-usr-...`, `sk-ant-oat01-...`).
-  - **OpenAI**: Project keys (`sk-proj-...`), service account keys (`sk-svcacct-...`, `sk-admin-...`), and legacy format keys (`sk-...`).
-  - **Google Gemini**: Flagged exclusively when Generative Language / Gemini context is present (`gemini`, `generativelanguage`, `GoogleGenerativeAI`, `generateContent`); otherwise treated as public by design (Firebase/Maps).
-  - **Twilio**: API key secrets (`SK[0-9a-fA-F]{32}`), and Account SIDs / 32-hex auth tokens with nearby context (`authToken`, `TWILIO_AUTH_TOKEN`).
-  - **SendGrid**: API keys (`SG\.[a-zA-Z0-9_-]{22}\.[a-zA-Z0-9_-]{40,64}`).
-  - **Resend**: API keys (`re_[a-zA-Z0-9_]{24,}`).
-  - **Mailgun**: API keys (`key-[0-9a-zA-Z]{32}`).
-  - **Slack**: API tokens (`xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-`) and webhook URLs (`https://hooks.slack.com/services/...`).
-  - **Discord**: Webhook URLs (`https://discord.com/api/webhooks/...`).
-  - **GitHub**: Personal access tokens (`ghp_`, `github_pat_`).
-  - **npm**: Access tokens (`npm_[a-zA-Z0-9]{32,36}`).
-  - **Database Connection Strings**: Embedded credentials (`postgres://`, `postgresql://`, `mysql://`, `mongodb://`, `mongodb+srv://`) with placeholder exclusion.
-  - **Public Allowlist**: Stripe `pk_`, Paystack `pk_`, Clerk `pk_`, Flutterwave `FLWPUBK`, Supabase `sbp_` and anon JWT, Mapbox `pk.`.
-- **BaaS & Storage Probes (`packages/detectors/src/baas`)**:
-  - **Supabase**: Discovers table references (`supabase.from("...")`) and issues read-only probe `GET /rest/v1/<table>?select=*&limit=1` using the extracted anon key. Reports issue if rows return without login; extracts column names only and never logs or stores row data.
-  - **Firebase**: Probes Realtime Database (`GET /.json?shallow=true&limitToFirst=1`) and Firestore collections (`GET /databases/(default)/documents/<collection>?pageSize=1`).
-  - **Storage**: Evaluates candidate S3, GCS, and Supabase storage bucket URLs with read-only listing queries, detecting public file enumeration.
-- **Source Maps & Original Code (`packages/detectors/src/sensitiveFiles/sourceMaps.ts`)**: Probes referenced `.map` files on the verified host. When valid JSON is discovered, unpacks `sourcesContent` (up to 15 MB cap), scans original source code for secrets, and flags client-prefixed sensitive variable names (`VITE_` or `NEXT_PUBLIC_` containing `SECRET`, `PASSWORD`, `SERVICE_ROLE`).
-- **Environment Files (`packages/detectors/src/sensitiveFiles`)**: Probes `/.env`, `/.env.production`, and `/.env.local`. Rejects SPA HTML fallbacks, verifies `KEY=VALUE` formatting, and extracts variable names only.
-- **Git Metadata (`packages/detectors/src/sensitiveFiles`)**: Probes `/.git/HEAD` and `/.git/config`. Validates internal Git structures (`ref: refs/` or `[core]`).
-- **CORS Configuration (`packages/detectors/src/cors`)**: Evaluates preflight responses and flags combinations of `Access-Control-Allow-Origin: *` with `Access-Control-Allow-Credentials: true`.
+The scanning pipeline executes through an asynchronous worker (`apps/worker`):
 
-### 5.4. Opt-in Badges & Public Verification
+1. **Discovery**: Fetches the entry HTML, parses `<script src="...">` tags, and scans for dynamic import chunks up to a limit of 20 scripts or 15 MB total payload.
+2. **Secret Detection**: Runs linear-time regular expressions and Shannon entropy calculations against JavaScript chunks to detect private keys, service role tokens, and database connection strings while ignoring public tokens.
+3. **Sensitive File Probing**: Requests `/.env`, `/.git/HEAD`, and `/.git/config`, verifying that HTTP 200 responses contain genuine configuration data rather than SPA index fallback pages.
+4. **BaaS Analysis**: Identifies configured Supabase and Firebase instances, probing for anonymous table readability or open Realtime Database rules using read-only requests. Column names are recorded for diagnostic context; row values are discarded immediately.
+5. **Storage Bucket Listing**: Detects S3, GCS, and Supabase storage bucket references, verifying whether bucket listings are publicly accessible without authentication.
+6. **CORS Inspection**: Sends preflight requests to check for combinations of wildcard origins (`*`) with credential support (`Access-Control-Allow-Credentials: true`).
 
-LeakLens provides an optional "Scanned by LeakLens" badge system (`packages/shared/src/badge.ts`):
+### 5.4 Opt-in Badges & Public Verification
 
-- **Deterministic Live SVG Generation**: The badge image is generated on demand from code with zero user-controlled strings, no external fonts or scripts, and strict ink-and-blue palettes.
-- **Badge States**:
-  - `neutral`: "Scanned by LeakLens" with the scan date. Finding counts remain private.
-  - `clean`: "No issues found in the checks we ran" (active only when zero open findings exist).
-  - `expired`: "Scan expired" (automatically triggered 30 days after the latest scan or if domain verification lapses).
-  - `invalid`: "Badge not valid".
-- **Strict Anti-Deception Wording Rules**: Badges and verification pages never use forbidden terms (`secure`, `safe`, `protected`, `certified`, `verified secure`, `guaranteed`, `hack-proof`, `compliant`).
-- **Public Verification Endpoint**: Every badge links to a public verification page (`/verify/:publicId` and sample demonstration `/verify/demo`).
+Site owners can display an opt-in SVG badge on their site. Badges are served directly from the API:
 
-### 5.5. Scoring Algorithm
+```html
+<a href="https://leaklens.site/verify/yourdomain.com">
+  <img src="https://api.leaklens.site/badge/yourdomain.com.svg" alt="LeakLens Scan Status" />
+</a>
+```
 
-The exposure score (`packages/shared/src/scoring.ts`) is computed deterministically on a 0–100 scale:
+- **Live & Deterministic**: The badge SVG renders dynamically based on the most recent completed scan.
+- **30-Day Freshness Window**: Badges older than 30 days automatically display an "Expired" status until a new scan is conducted.
+- **Transparency Page**: Public verification URLs (`/verify/:domain`) show the exact date of the last scan, the checks performed, and the current status without exposing private account information.
 
-$$\text{Raw Score} = \text{round}\left(100 \times e^{-\frac{\text{totalWeight}}{25}}\right)$$
+### 5.5 Scoring Algorithm
 
-#### Severity Weights
+LeakLens calculates an overall score on a 0–100 scale:
 
-- **Critical**: 10
-- **High**: 5
-- **Medium**: 2
-- **Low**: 1
+$$\text{Score} = \max\left(0, 100 - \sum \text{Deductions}\right)$$
 
-#### Diminishing Returns
+| Severity | Deduction per Finding |
+| :--- | :--- |
+| **Critical** | `-35` points |
+| **High** | `-20` points |
+| **Medium** | `-10` points |
+| **Low** | `-5` points |
 
-Findings are grouped by `type`. The first finding contributes 100% of its weight; subsequent findings of the same type contribute 50% to prevent single-vector score collapse.
+### 5.6 Differential Comparison & Fingerprinting
 
-#### Score Bands & Labels
+Every finding receives a deterministic SHA-256 fingerprint derived from its check ID, rule ID, and target location. When rescanning a domain, LeakLens compares the new manifest against previous scans to categorize findings as:
 
-| Score Range  | Band       | UI Label                          |
-| :----------- | :--------- | :-------------------------------- |
-| **0 – 29**   | `critical` | Critical exposure                 |
-| **30 – 59**  | `high`     | High exposure                     |
-| **60 – 84**  | `moderate` | Moderate exposure                 |
-| **85 – 100** | `low`      | Low exposure in the checks we ran |
+- **New**: Exposures introduced since the last scan.
+- **Resolved**: Previously observed exposures that are no longer detected.
+- **Persistent**: Existing exposures that remain unaddressed.
 
-### 5.6. Differential Comparison & Fingerprinting
+### 5.7 Worker Queue & Database Connections
 
-Rescans track changes between successive assessments (`packages/shared/src/fingerprint.ts` and `comparison.ts`):
+- **Persistent Queue**: The background worker runs on `pg-boss`, utilizing PostgreSQL for reliable job queuing without external Redis dependencies.
+- **Session Pooling**: Prisma connects through the Supabase connection pooler on port 6543, with a direct connection on port 5432 reserved for migrations.
+- **Row-Level Security**: Production database tables enforce deny-all policies for the public PostgREST API to prevent data leaks.
 
-- **Fingerprint Inputs**: SHA-256 hash derived from hostname, finding type, normalized location (stripping build hashes like `index-Bs6Dobp1.js` to `index.js`), and masked preview.
-- **Classifications**: `unchanged`, `new`, and `resolved`. Incomplete checks (`could_not_test`) are never marked as resolved.
+### 5.8 Knowledge Base & Remediation Prompts
 
-### 5.7. Worker Queue & Database Connections
+For each detected exposure, the knowledge base (`packages/kb`) generates:
 
-- **Job Queue (`apps/worker/src/queue.ts`)**: Background scan tasks are managed via `pg-boss` backed by PostgreSQL.
-- **Connection Handling**: Pooler connections strip `sslmode` parameters when using transaction poolers.
-
-### 5.8. Knowledge Base & Remediation Prompts
-
-The knowledge base (`packages/kb`) maps findings to actionable remediation material:
-
-- Plain-English descriptions of realistic consequences.
-- Step-by-step engineering checklists.
-- Parameterized prompts formatted for AI coding tools (Lovable, Bolt.new, Cursor, v0).
+1. **Remediation Checklists**: Concrete, step-by-step instructions for developers to revoke compromised credentials and adjust access policies.
+2. **AI Fix Prompts**: Tailored prompts formatted with unambiguous delimiters (`<<<FINDING>>>`), designed to be pasted directly into AI coding tools (such as Cursor, Lovable, Bolt.new, or v0) to apply code fixes automatically.
 
 ---
 
 ## 6. Design & User Experience
 
-```
-┌────────────────────────────────────────────────────────┐
-│                  Design Architecture                   │
-├────────────────────────────────────────────────────────┤
-│  Aesthetic: Swiss Editorial + High-Contrast Precision  │
-│  Typography: Instrument Serif + JetBrains Mono + Inter │
-│  Palette: High-contrast Ink (#0e0e0e) & Paper (#f3f3f0)│
-│  Philosophy: Calm Guidance over Panic & Fear (FUD)     │
-└────────────────────────────────────────────────────────┘
-```
+The LeakLens interface is built on a clean aesthetic:
 
-- **Typographic Hierarchy**: `Instrument Serif` (display headlines), `JetBrains Mono` (code artifacts, evidence, timestamps), and `Inter` (body copy).
-- **Companion Assistant**: Persistence-tracked status guide providing ambient context without modal interruption.
-- **Progressive Disclosure**: Three tiers of detail: Executive Insight, Remediation Steps, and AI Fix Prompts.
+- **Warm Editorial Palette**: Paper light backgrounds (`#FBFBFA`, `#F4F4F0`), graphite text (`#0E0E0E`), muted borders (`#E5E5DF`), and muted amber accents (`#D97706`).
+- **Typography**: Instrument Serif for editorial headlines, Inter for crisp UI labels, and JetBrains Mono for hashes, code snippets, and endpoints.
+- **Mobile-First Layout**: Fully responsive across small mobile (360 px), tablet (768 px), and desktop (1280 px+) screens.
+- **Companion Assistant**: An in-app assistant that guides users through domain verification, scan progress, and remediation checklists.
 
 ---
 
@@ -305,26 +217,17 @@ The knowledge base (`packages/kb`) maps findings to actionable remediation mater
 ```
 LeakLens/
 ├── apps/
-│   ├── web/               # React 19 single-page dashboard application
-│   │   ├── src/
-│   │   │   ├── components/# Drawers, Modals, Topbar, BadgeShowcase, Companion
-│   │   │   ├── views/     # LoggedInApp, MarketingView, VerifyView, AboutScannerView
-│   │   │   └── lib/api/   # HTTP and mock API adapters
-│   │   └── index.html
-│   ├── api/               # Fastify REST API service
-│   │   ├── prisma/        # PostgreSQL Prisma schema and migrations
-│   │   └── src/
-│   │       ├── routes/    # Scans, Domains, Badges, Verification endpoints
-│   │       └── modules/   # Domain verification, Badges, PSL validation
-│   └── worker/            # Background scan runner
-│       └── src/
-│           ├── pipeline/  # 5-stage scan orchestration engine
-│           └── queue.ts   # pg-boss consumer and connection management
-└── packages/
-    ├── shared/            # Scoring, fingerprinting, comparison, schemas, and Badge SVG
-    ├── security/          # Pinned-IP Undici client, SSRF guard, secret masking
-    ├── detectors/         # All 8 detectors (Keys, BaaS, Storage, Files, Maps, CORS)
-    └── kb/                # Remediation knowledge base and AI prompt templates
+│   ├── api/             # Fastify REST API, Supabase JWT auth, verification & badge service
+│   ├── web/             # React 19 frontend, marketing landing page, dashboard & companion
+│   └── worker/          # pg-boss scan processing engine & background job runner
+├── packages/
+│   ├── shared/          # Browser-safe types, check registry, badge renderer, scoring
+│   ├── security/        # SSRF guard, network sandbox, safe HTTP client, crypto utilities
+│   ├── detectors/       # 8 passive exposure detectors & AST discovery engine
+│   └── kb/              # Knowledge base, remediation schemas, and AI fix prompt generator
+├── scripts/             # Asset generation, benchmarking, and database seed scripts
+├── README.md            # Repository overview & quickstart
+└── DOCUMENTATION.md     # Authoritative technical handbook
 ```
 
 ---
@@ -333,89 +236,59 @@ LeakLens/
 
 ### Prerequisites
 
-- **Node.js**: v20 or v22 LTS
-- **pnpm**: v10+
-- **PostgreSQL**: Local instance or Supabase database
+- **Node.js**: `22.x` (LTS recommended)
+- **pnpm**: `10.x`
+- **PostgreSQL**: Local PostgreSQL or Supabase instance
 
-### 1. Clone & Install
+### Quick Start
 
 ```bash
+# 1. Clone repository
 git clone https://github.com/richkid2xi/LeakLense.git
 cd LeakLense
+
+# 2. Install dependencies
 pnpm install
-```
 
-### 2. Configure Environment
-
-```bash
+# 3. Configure environment
 cp .env.example .env
-```
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+cp apps/worker/.env.example apps/worker/.env
 
-Update `.env` with your PostgreSQL database credentials (`DATABASE_URL`, `DIRECT_URL`) and Supabase authentication keys (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`).
-
-### 3. Initialize Database
-
-```bash
-# Generate Prisma client
+# 4. Generate Prisma Client & apply schema
 pnpm --filter @leaklens/api prisma:generate
+pnpm --filter @leaklens/api prisma:migrate
 
-# Push schema to database
-pnpm --filter @leaklens/api prisma db push
-```
+# 5. Build all packages and applications
+pnpm build
 
-### 4. Run Development Servers
-
-```bash
-# Run all workspace applications concurrently:
+# 6. Start local development
 pnpm dev:all
-
-# Or run individual applications:
-pnpm dev        # Web Client (Vite)
-pnpm dev:api    # Fastify REST API
-pnpm dev:worker # Scan Worker
 ```
 
----
-
-## 9. Running Tests
-
-The test suite runs locally using Vitest without requiring active external network connectivity:
-
-```bash
-# Run all unit, integration, and security tests across packages and apps
-pnpm test
-
-# Run TypeScript typechecks across all workspace packages
-pnpm typecheck
-
-# Run linter
-pnpm lint
-```
+The web dashboard runs at `http://localhost:5173`, the API server runs at `http://localhost:3001`, and the background worker processes queued scans concurrently.
 
 ---
 
-## 10. Security & Responsible Use
+## 9. Security & Responsible Use
 
-1. **Ownership Verification Required**: Scans cannot be executed against any target without completing cryptographic DNS TXT, HTML meta tag, or file challenge verification.
-2. **Read-Only Inspection**: Probes are restricted to passive HTTP `GET`, `HEAD`, and `OPTIONS` requests against public endpoints. LeakLens does not inject payloads, execute fuzzing, or attempt credential brute-forcing.
-3. **SSRF Hardened**: Scanner traffic is bounded by IP pinning and subnet restrictions to ensure probes cannot access local or internal network interfaces.
-4. **Transparency**: Every probe identifies itself with `User-Agent: LeakLens-Scanner/1.0 (+https://leaklens.com/about-scanner)`.
+LeakLens is designed exclusively for defense and visibility:
 
----
-
-## 11. Planned Roadmap
-
-The following capabilities are **explicitly out of scope for the current release** and are planned for future development milestones:
-
-- **Scheduled Scans**: Periodic background scans running on recurring schedules.
-- **Alert Channels**: Real-time notifications dispatched to Discord and Slack webhooks.
-- **Subdomain Takeover**: Identification of dangling DNS CNAME records pointing to unclaimed external services.
-- **Zone-Level DNS Verification**: Domain verification executed at apex zones for entire multi-level domain trees.
-- **DNSSEC & Mail Security Probes**: Checking SPF, DKIM, DMARC, CAA, and DNSSEC records.
-- **Headless Browser Execution**: Incorporating headless Chromium to execute single-page applications with complex runtime code-splitting.
+- You may only scan web applications and hostnames that you own or have explicit authorization to test.
+- The scanner operates in a read-only mode and never attempts exploitation, payload injection, or data destruction.
+- Vulnerability reports and security concerns regarding LeakLens itself should be directed to the contact information listed in [`apps/web/public/.well-known/security.txt`](apps/web/public/.well-known/security.txt).
 
 ---
 
-## 12. License
+## 10. Technical Documentation
 
-LeakLens is distributed under the [MIT License](LICENSE).
+For the complete technical handbook, detailed threat model (R01–R15), database least-privilege role migrations, emergency incident response runbooks, and performance benchmark tables, see:
+
+- [`DOCUMENTATION.md`](DOCUMENTATION.md)
+
+---
+
+## 11. License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
