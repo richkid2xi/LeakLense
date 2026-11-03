@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          lfs: true
 
       - name: Install pnpm
         uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2 # v4.0.0
@@ -44,14 +46,14 @@ jobs:
       - name: Run linter
         run: pnpm lint
 
-      - name: Run test suite
-        run: pnpm test
-
       - name: Run typecheck
         run: pnpm typecheck
 
       - name: Run build
         run: pnpm build
+
+      - name: Run test suite
+        run: pnpm test
 
       - name: Install Playwright Chromium
         run: pnpm --filter @leaklens/web exec playwright install chromium --with-deps
