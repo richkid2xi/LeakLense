@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { MaterialIcon } from "./MaterialIcon";
+import { Tooltip } from "./Tooltip";
 import type { CompareFindingItem } from "../../lib/api/types";
 
 export function ExpandableFindingGroup({
@@ -43,9 +44,22 @@ export function ExpandableFindingGroup({
         }}
       >
         <div>
-          <span className={`app-badge ${typeBadgeClass}`}>
-            {count} {title.toUpperCase()}
-          </span>
+          <Tooltip
+            tooltipId={
+              type === "resolved"
+                ? "delta_resolved"
+                : type === "new"
+                  ? "delta_new"
+                  : type === "unchanged"
+                    ? "delta_unchanged"
+                    : "delta_not_tested"
+            }
+            side="top"
+          >
+            <span className={`app-badge ${typeBadgeClass}`}>
+              {count} {title.toUpperCase()}
+            </span>
+          </Tooltip>
           <h3 style={{ margin: "10px 0 4px", fontSize: "22px" }}>{title}</h3>
         </div>
         <button

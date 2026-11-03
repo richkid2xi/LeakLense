@@ -36,6 +36,38 @@ describe("Feed Parser (Zero-dependency, Secure)", () => {
     expect(parsed.items[0]!.summary).toBe("Comprehensive research on hardcoded API tokens in prompt workflows.");
   });
 
+  it("strictly drops RSS items with missing or invalid publication dates", () => {
+    const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Advisory Feed</title>
+    <link>https://example.com</link>
+    <item>
+      <title>Missing Date Item</title>
+      <link>https://example.com/no-date</link>
+      <description>No pubDate tag provided.</description>
+    </item>
+    <item>
+      <title>Invalid Date Item</title>
+      <link>https://example.com/invalid-date</link>
+      <pubDate>not-a-valid-date-string</pubDate>
+      <description>Unparseable pubDate tag.</description>
+    </item>
+    <item>
+      <title>Valid Date Item</title>
+      <link>https://example.com/valid-date</link>
+      <pubDate>2026-11-02T12:00:00Z</pubDate>
+      <description>Valid pubDate tag.</description>
+    </item>
+  </channel>
+</rss>`;
+
+    const parsed = parseRssFeed(rssXml);
+    expect(parsed.items).toHaveLength(1);
+    expect(parsed.items[0]!.title).toBe("Valid Date Item");
+    expect(parsed.items[0]!.publishedAt).toEqual(new Date("2026-11-02T12:00:00Z"));
+  });
+
   it("parses Atom 1.0 XML feed correctly", () => {
     const atomXml = `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
@@ -57,6 +89,34 @@ describe("Feed Parser (Zero-dependency, Secure)", () => {
     expect(parsed.items[0]!.summary).toBe("Enhanced boundary isolation for server actions in Next.js applications.");
   });
 
+  it("strictly drops Atom items with missing or invalid publication dates", () => {
+    const atomXml = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Security Blog</title>
+  <entry>
+    <title>Missing Published Tag</title>
+    <link href="https://example.com/no-date" />
+    <summary>No published or updated tag.</summary>
+  </entry>
+  <entry>
+    <title>Invalid Date Format</title>
+    <link href="https://example.com/bad-date" />
+    <published>invalid-iso-date</published>
+    <summary>Corrupted timestamp.</summary>
+  </entry>
+  <entry>
+    <title>Legitimate Entry</title>
+    <link href="https://example.com/good-date" />
+    <published>2026-10-31T08:00:00Z</published>
+    <summary>Legitimate date.</summary>
+  </entry>
+</feed>`;
+
+    const parsed = parseAtomFeed(atomXml);
+    expect(parsed.items).toHaveLength(1);
+    expect(parsed.items[0]!.title).toBe("Legitimate Entry");
+  });
+
   it("parses CISA KEV JSON feed correctly", () => {
     const cisaJson = JSON.stringify({
       title: "CISA Catalog",
@@ -69,6 +129,14 @@ describe("Feed Parser (Zero-dependency, Secure)", () => {
           dateAdded: "2026-11-02",
           shortDescription: "Unauthenticated attacker can bypass API token verification.",
           requiredAction: "Upgrade to version 3.2.1 immediately.",
+        },
+        {
+          cveID: "CVE-2026-9999",
+          vendorProject: "BadData",
+          product: "NoDate",
+          vulnerabilityName: "Missing Date Vuln",
+          // missing dateAdded
+          shortDescription: "Missing dateAdded field",
         },
       ],
     });

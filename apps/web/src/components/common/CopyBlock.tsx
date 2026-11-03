@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { companionEvents } from "../../lib/companion/events";
+import { Tooltip } from "./Tooltip";
 
 export function CopyBlock({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
@@ -14,7 +15,11 @@ export function CopyBlock({ value }: { value: string }) {
   return (
     <div className="app-code">
       <code>{value}</code>
-      <button onClick={copy}>{copied ? "COPIED" : "COPY"}</button>
+      <Tooltip tooltipId="copy_block_btn" side="top">
+        <button onClick={copy} aria-label="Copy code snippet">
+          {copied ? "COPIED" : "COPY"}
+        </button>
+      </Tooltip>
     </div>
   );
 }

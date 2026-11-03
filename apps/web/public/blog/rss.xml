@@ -8,44 +8,30 @@
     <atom:link href="http://localhost:8443/blog/rss.xml" rel="self" type="application/rss+xml" />
     <item>
       <title>undefined</title>
-      <link>http://localhost:8443/blog/give-your-supabase-app-its-own-mcp-server-33617f</link>
-      <guid isPermaLink="true">http://localhost:8443/blog/give-your-supabase-app-its-own-mcp-server-33617f</guid>
-      <pubDate>Mon, 02 Nov 2026 16:58:57 GMT</pubDate>
-      <description><![CDATA[]]></description>
-    </item>
-    <item>
-      <title>undefined</title>
-      <link>http://localhost:8443/blog/evaluate-vercel-flags-from-another-project-without-sharing-s-8103dd</link>
-      <guid isPermaLink="true">http://localhost:8443/blog/evaluate-vercel-flags-from-another-project-without-sharing-s-8103dd</guid>
-      <pubDate>Mon, 02 Nov 2026 16:58:57 GMT</pubDate>
-      <description><![CDATA[]]></description>
-    </item>
-    <item>
-      <title>undefined</title>
-      <link>http://localhost:8443/blog/v0-now-reads-npm-credentials-from-shared-environment-variabl-8a23fc</link>
-      <guid isPermaLink="true">http://localhost:8443/blog/v0-now-reads-npm-credentials-from-shared-environment-variabl-8a23fc</guid>
-      <pubDate>Mon, 02 Nov 2026 16:58:58 GMT</pubDate>
-      <description><![CDATA[]]></description>
-    </item>
-    <item>
-      <title>undefined</title>
       <link>http://localhost:8443/blog/security-vulnerabilities-across-the-internet-how-replit-is-p-6bc0b3</link>
       <guid isPermaLink="true">http://localhost:8443/blog/security-vulnerabilities-across-the-internet-how-replit-is-p-6bc0b3</guid>
-      <pubDate>Mon, 02 Nov 2026 16:58:58 GMT</pubDate>
+      <pubDate>Mon, 02 Nov 2026 21:51:58 GMT</pubDate>
       <description><![CDATA[]]></description>
     </item>
     <item>
       <title>undefined</title>
-      <link>http://localhost:8443/blog/free-the-models-harness-design-at-the-frontier-44b869</link>
-      <guid isPermaLink="true">http://localhost:8443/blog/free-the-models-harness-design-at-the-frontier-44b869</guid>
-      <pubDate>Mon, 02 Nov 2026 16:58:58 GMT</pubDate>
+      <link>http://localhost:8443/blog/leaked-api-keys-in-llms-how-ai-agents-expose-secrets-1a10c8</link>
+      <guid isPermaLink="true">http://localhost:8443/blog/leaked-api-keys-in-llms-how-ai-agents-expose-secrets-1a10c8</guid>
+      <pubDate>Mon, 02 Nov 2026 21:51:59 GMT</pubDate>
       <description><![CDATA[]]></description>
     </item>
     <item>
       <title>undefined</title>
-      <link>http://localhost:8443/blog/how-gitguardian-secures-the-credential-layer-from-discovery-af6f9f</link>
-      <guid isPermaLink="true">http://localhost:8443/blog/how-gitguardian-secures-the-credential-layer-from-discovery-af6f9f</guid>
-      <pubDate>Mon, 02 Nov 2026 16:58:58 GMT</pubDate>
+      <link>http://localhost:8443/blog/ai-agent-security-in-kubernetes-why-prompt-injection-isn39t-a35f5f</link>
+      <guid isPermaLink="true">http://localhost:8443/blog/ai-agent-security-in-kubernetes-why-prompt-injection-isn39t-a35f5f</guid>
+      <pubDate>Mon, 02 Nov 2026 21:51:59 GMT</pubDate>
+      <description><![CDATA[]]></description>
+    </item>
+    <item>
+      <title>undefined</title>
+      <link>http://localhost:8443/blog/railway-october-2026-incident-treat-every-environment-variab-668241</link>
+      <guid isPermaLink="true">http://localhost:8443/blog/railway-october-2026-incident-treat-every-environment-variab-668241</guid>
+      <pubDate>Mon, 02 Nov 2026 21:51:59 GMT</pubDate>
       <description><![CDATA[]]></description>
     </item>
   </channel>

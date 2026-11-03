@@ -334,11 +334,15 @@ export class DialogueEngine {
   private recentLineIds: string[] = [];
   private readonly maxRecentHistory = 10;
 
-  public selectLineForEvent(
+  public pickLine(
     event: CompanionEventKey,
     payload: unknown,
     context: DialogueContext
   ): DialogueLine | null {
+    return this.selectLineForEvent(event, payload, context);
+  }
+
+  public selectLineForEvent(event: CompanionEventKey, payload: unknown, context: DialogueContext): DialogueLine | null {
     // Suppress speech if typing (unless high priority finding or error)
     if (context.isTyping && event !== "error_shown" && event !== "finding_opened") {
       return null;

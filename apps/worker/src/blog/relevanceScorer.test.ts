@@ -128,6 +128,17 @@ describe("Deterministic Relevance Scorer (40+ Corpus)", () => {
       summary: "Improper CORS policy sends bearer tokens to third-party scripts loaded in the browser.",
       expectedCheck: "LL-CHECK-CORS",
     },
+    // Genuine Accept Fixtures (Advisories & CVE Disclosures)
+    {
+      title: "CVE-2026-4481: Unauthenticated PostgREST RLS Bypass Exploited in the Wild",
+      summary: "CISA added active exploitation of PostgREST anonymous authorization bypass to the KEV catalog.",
+      expectedCheck: "LL-CHECK-SUPA-RLS",
+    },
+    {
+      title: "Security Advisory: Supabase Auth and PostgREST Row Level Security Policy Bypass",
+      summary: "A vulnerability disclosure detailing a row level security bypass where anon keys could bypass RLS filters.",
+      expectedCheck: "LL-CHECK-SUPA-RLS",
+    },
   ];
 
   const REJECT_CORPUS = [
@@ -231,9 +242,22 @@ describe("Deterministic Relevance Scorer (40+ Corpus)", () => {
       title: "Why Regular Coffee Breaks Boost Afternoon Coding Productivity",
       summary: "Scientific research on caffeine metabolism, rest intervals, and sustained cognitive performance.",
     },
+    // Mandatory Changelog / Feature Announcements that mention keys/credentials/tokens in passing
+    {
+      title: "Give your Supabase app its own MCP server",
+      summary: "Learn how to build a Model Context Protocol server that exposes your Supabase database to Claude.",
+    },
+    {
+      title: "Evaluate Vercel Flags from another project without sharing SDK keys",
+      summary: "Introducing cross-project flag evaluation in Vercel Edge Config without sharing sensitive access keys.",
+    },
+    {
+      title: "v0 now reads npm credentials from shared environment variables",
+      summary: "Now available in v0: configure custom npm registry tokens and credentials via shared team environment variables.",
+    },
   ];
 
-  it("accepts all 25 valid on-topic security articles with appropriate scores and checks", () => {
+  it("accepts all valid on-topic security disclosures with appropriate scores and checks", () => {
     for (const item of ACCEPT_CORPUS) {
       const res = scoreRelevance(item.title, item.summary);
       expect(res.accepted, `Failed to accept: "${item.title}" (score: ${res.score})`).toBe(true);
@@ -248,15 +272,37 @@ describe("Deterministic Relevance Scorer (40+ Corpus)", () => {
     }
   });
 
-  it("rejects all 25 off-topic, promotional, or irrelevant news items", () => {
+  it("rejects all off-topic items, feature announcements, and changelogs", () => {
     for (const item of REJECT_CORPUS) {
       const res = scoreRelevance(item.title, item.summary);
       expect(res.accepted, `Incorrectly accepted off-topic item: "${item.title}" (score: ${res.score})`).toBe(false);
     }
   });
 
+  it("specifically rejects the 3 real feature changelogs with score < 45", () => {
+    const fixture1 = scoreRelevance(
+      "Give your Supabase app its own MCP server",
+      "Learn how to build a Model Context Protocol server that exposes your Supabase database to Claude."
+    );
+    expect(fixture1.accepted).toBe(false);
+    expect(fixture1.score).toBeLessThan(45);
+
+    const fixture2 = scoreRelevance(
+      "Evaluate Vercel Flags from another project without sharing SDK keys",
+      "Introducing cross-project flag evaluation in Vercel Edge Config without sharing sensitive access keys."
+    );
+    expect(fixture2.accepted).toBe(false);
+    expect(fixture2.score).toBeLessThan(45);
+
+    const fixture3 = scoreRelevance(
+      "v0 now reads npm credentials from shared environment variables",
+      "Now available in v0: configure custom npm registry tokens and credentials via shared team environment variables."
+    );
+    expect(fixture3.accepted).toBe(false);
+    expect(fixture3.score).toBeLessThan(45);
+  });
+
   it("ensures total corpus exceeds the mandatory 40 items", () => {
-    expect(ACCEPT_CORPUS.length + REJECT_CORPUS.length).toBe(50);
+    expect(ACCEPT_CORPUS.length + REJECT_CORPUS.length).toBeGreaterThanOrEqual(40);
   });
 });
-

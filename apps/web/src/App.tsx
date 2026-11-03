@@ -1,39 +1,27 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { companionEvents } from "./lib/companion/events";
+import { companionController } from "./lib/companion/controller";
+import { Companion } from "./components/common/Companion";
 import { NodeNetwork } from "./components/common/NodeNetwork";
 import { MarketingView } from "./views/MarketingView";
 import type { AuthMode } from "./views/AuthScreen";
 import { supabase } from "./lib/supabase";
 
-const LoggedInApp = lazy(() =>
-  import("./views/LoggedInApp").then((m) => ({ default: m.LoggedInApp }))
-);
-const BlogView = lazy(() =>
-  import("./views/BlogView").then((m) => ({ default: m.BlogView }))
-);
+const LoggedInApp = lazy(() => import("./views/LoggedInApp").then((m) => ({ default: m.LoggedInApp })));
+const BlogView = lazy(() => import("./views/BlogView").then((m) => ({ default: m.BlogView })));
 
-const AuthScreen = lazy(() =>
-  import("./views/AuthScreen").then((m) => ({ default: m.AuthScreen }))
-);
+const AuthScreen = lazy(() => import("./views/AuthScreen").then((m) => ({ default: m.AuthScreen })));
 
 export { VerificationModal } from "./components/modals/VerificationModal";
 
 export type AppView =
-  | "marketing"
-  | "auth"
-  | "app"
-  | "verify"
-  | "badge_terms"
-  | "about_scanner"
-  | "terms"
-  | "privacy"
-  | "security"
-  | "blog";
+  "marketing" | "auth" | "app" | "verify" | "badge_terms" | "about_scanner" | "terms" | "privacy" | "security" | "blog" | "404";
 
 export default function App() {
   const [view, setView] = useState<AppView>(() => {
     if (typeof window !== "undefined") {
       const path = window.location.pathname;
+      if (path === "/404") return "404";
       if (path.startsWith("/verify")) return "verify";
       if (path === "/terms/badge" || path === "/badge/terms" || path === "/badge-terms") return "badge_terms";
       if (path === "/about-scanner" || path === "/about_scanner") return "about_scanner";
@@ -66,10 +54,7 @@ export default function App() {
   const extractUser = (session: any) => {
     if (!session?.user) return null;
     const u = session.user;
-    const name =
-      u.user_metadata?.full_name ||
-      u.user_metadata?.name ||
-      (u.email ? u.email.split("@")[0] : "User");
+    const name = u.user_metadata?.full_name || u.user_metadata?.name || (u.email ? u.email.split("@")[0] : "User");
     return { email: u.email || "", name };
   };
 
@@ -94,6 +79,8 @@ export default function App() {
         const match = path.match(/^\/blog\/([^/]+)/);
         setBlogSlug(match && match[1] && match[1] !== "rss.xml" ? match[1] : "");
         setView("blog");
+      } else if (path === "/404") {
+        setView("404");
       } else if (!isLoggedIn) {
         setView("marketing");
       }
@@ -172,29 +159,79 @@ export default function App() {
 
   useEffect(() => {
     const companionRoute =
-      view === "terms" || view === "privacy" || view === "security"
-        ? "marketing"
-        : view;
+      view === "terms" || view === "privacy" || view === "security" || view === "404" ? "marketing" : view;
     companionEvents.emit("route_changed", { route: companionRoute });
+  }, [view]);
+
+  // Global action handlers for navigation requested via Companion
+  useEffect(() => {
+    const unsubs = [
+      companionController.registerActionHandler("scan_my_app", () => {
+        if (view !== "marketing") {
+          setView("marketing");
+          window.history.pushState({}, "", "/");
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => {
+          document.querySelector<HTMLInputElement>("input[type='url'], input[name='url']")?.focus();
+        }, 150);
+      }),
+      companionController.registerActionHandler("see_coverage", () => {
+        if (view !== "marketing") {
+          setView("marketing");
+          window.history.pushState({}, "", "/");
+        }
+        window.location.hash = "#coverage";
+        setTimeout(() => {
+          document.getElementById("coverage")?.scrollIntoView({ behavior: "smooth" });
+        }, 120);
+      }),
+      companionController.registerActionHandler("what_do_you_check", () => {
+        if (view !== "marketing") {
+          setView("marketing");
+          window.history.pushState({}, "", "/");
+        }
+        window.location.hash = "#coverage";
+        setTimeout(() => {
+          document.getElementById("coverage")?.scrollIntoView({ behavior: "smooth" });
+        }, 120);
+      }),
+      companionController.registerActionHandler("how_verification_works", () => {
+        if (view !== "marketing") {
+          setView("marketing");
+          window.history.pushState({}, "", "/");
+        }
+        window.location.hash = "#how-it-works";
+        setTimeout(() => {
+          (document.getElementById("verification") || document.getElementById("how-it-works"))?.scrollIntoView({
+            behavior: "smooth",
+          });
+        }, 120);
+      }),
+    ];
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
   }, [view]);
 
   const activeLegalDoc =
     view === "badge_terms"
       ? "badge_terms"
       : view === "about_scanner"
-      ? "scanner_info"
-      : view === "terms"
-      ? "terms"
-      : view === "privacy"
-      ? "privacy"
-      : view === "security"
-      ? "disclosure"
-      : null;
+        ? "scanner_info"
+        : view === "terms"
+          ? "terms"
+          : view === "privacy"
+            ? "privacy"
+            : view === "security"
+              ? "disclosure"
+              : null;
 
   return (
     <>
       <NodeNetwork />
-      {view !== "app" && view !== "auth" && view !== "blog" && (
+      {view !== "app" && view !== "auth" && view !== "blog" && view !== "404" && (
         <MarketingView
           isLoggedIn={isLoggedIn}
           user={user}
@@ -237,6 +274,46 @@ export default function App() {
           }}
         />
       )}
+      {view === "404" && (
+        <div className="verify-page-shell" style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+          <header className="verify-header">
+            <div className="verify-header-inner">
+              <button
+                className="verify-logo-btn"
+                onClick={() => {
+                  setView("marketing");
+                  window.history.pushState({}, "", "/");
+                }}
+                aria-label="LeakLens home"
+              >
+                <span className="verify-logo-text">LEAKLENS</span>
+                <span className="verify-logo-pill">404</span>
+              </button>
+            </div>
+          </header>
+          <main className="verify-container" style={{ textAlign: "center", margin: "auto" }}>
+            <div className="legal-copy-card" style={{ maxWidth: "540px", margin: "0 auto", padding: "48px 32px" }}>
+              <h1 style={{ fontFamily: "Instrument Serif", fontSize: "clamp(36px, 6vw, 56px)", margin: "16px 0 12px", lineHeight: 1.05 }}>
+                404.
+              </h1>
+              <p style={{ color: "var(--muted)", fontSize: "15px", lineHeight: 1.6, marginBottom: "28px" }}>
+                The page you requested could not be found or has moved.
+              </p>
+              <button
+                type="button"
+                className="button primary"
+                style={{ minHeight: "44px" }}
+                onClick={() => {
+                  setView("marketing");
+                  window.history.pushState({}, "", "/");
+                }}
+              >
+                Return to homepage
+              </button>
+            </div>
+          </main>
+        </div>
+      )}
       {view === "app" && (
         <Suspense fallback={<div className="min-h-screen bg-[#07090E]" />}>
           <LoggedInApp
@@ -254,7 +331,7 @@ export default function App() {
         </Suspense>
       )}
       {view === "blog" && (
-        <Suspense fallback={<div className="min-h-screen bg-[#07090E]" />}>
+        <Suspense fallback={<div className="min-h-screen bg-[var(--paper)]" />}>
           <BlogView
             initialSlug={blogSlug}
             isLoggedIn={isLoggedIn}
@@ -295,6 +372,20 @@ export default function App() {
           />
         </Suspense>
       )}
+
+      {/* Global Companion V2 */}
+      <Companion
+        onNavigateCoverage={() => {
+          if (view !== "marketing") {
+            setView("marketing");
+            window.history.pushState({}, "", "/");
+          }
+          window.location.hash = "#coverage";
+          setTimeout(() => {
+            document.getElementById("coverage")?.scrollIntoView({ behavior: "smooth" });
+          }, 120);
+        }}
+      />
     </>
   );
 }

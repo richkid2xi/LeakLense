@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { companionEvents } from "../lib/companion/events";
+import { companionController } from "../lib/companion/controller";
 import { BRAND } from "../constants/marketing";
-import { Companion } from "../components/common/Companion";
 import { MaterialIcon } from "../components/common/MaterialIcon";
 import { MicroLabel } from "../components/common/MicroLabel";
 import { supabase } from "../lib/supabase";
@@ -22,21 +22,11 @@ export function AuthScreen({
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [botMessage, setBotMessage] = useState(
-    "Welcome to LeakLens. Authenticate to manage your apps and scans."
-  );
 
   useEffect(() => {
     setSent(false);
     setError("");
     companionEvents.emit("route_changed", { route: "auth", screen: mode });
-    setBotMessage(
-      mode === "forgot"
-        ? "Enter your email and we will send a password reset link."
-        : mode === "signup"
-          ? "Create an account to start scanning your deployed apps."
-          : "Welcome back. Log in to view your scan reports."
-    );
   }, [mode]);
 
   const submit = async (event: FormEvent) => {
@@ -49,14 +39,14 @@ export function AuthScreen({
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       const err = "Enter a valid email address.";
       setError(err);
-      setBotMessage("Please check the email format.");
+      companionController.speak("auth_email_err", "Please check the email format.", "normal");
       companionEvents.emit("error_shown", { message: err, context: "auth_email" });
       return;
     }
     if (mode !== "forgot" && password.length < 6) {
       const err = "Password must be at least 6 characters.";
       setError(err);
-      setBotMessage("Use at least 6 characters for security.");
+      companionController.speak("auth_pass_err", "Use at least 6 characters for the password.", "normal");
       companionEvents.emit("error_shown", { message: err, context: "auth_password" });
       return;
     }
@@ -84,7 +74,11 @@ export function AuthScreen({
           });
           if (signInError) {
             setSent(true);
-            setBotMessage("Account created. Please check your email to confirm your account.");
+            companionController.speak(
+              "auth_created",
+              "Account created. Please check your email to confirm your account.",
+              "normal"
+            );
             return;
           }
         }
@@ -100,12 +94,12 @@ export function AuthScreen({
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email);
         if (resetError) throw resetError;
         setSent(true);
-        setBotMessage("Password reset email dispatched successfully.");
+        companionController.speak("auth_reset_dispatched", "Password reset email dispatched successfully.", "normal");
       }
     } catch (err: any) {
       const msg = err.message || "An authentication error occurred.";
       setError(msg);
-      setBotMessage(msg);
+      companionController.speak("auth_err", msg, "normal");
       companionEvents.emit("error_shown", { message: msg, context: "auth_supabase" });
     } finally {
       setLoading(false);
@@ -130,8 +124,8 @@ export function AuthScreen({
         <h1>{mode === "login" ? "Log in." : mode === "signup" ? "Start scanning." : "Forgot password?"}</h1>
         <p>
           {mode === "forgot"
-            ? "Enter your email address to receive a secure reset link."
-            : "Enter your credentials to access your continuous security scans."}
+            ? "Enter your email address to receive a password reset link."
+            : "Enter your credentials to access your continuous scans."}
         </p>
         {sent ? (
           <div className="auth-sent">
@@ -196,9 +190,8 @@ export function AuthScreen({
             {mode === "forgot" && <button onClick={() => onMode("login")}>Remembered it? Log in</button>}
           </div>
         )}
-        <small>Encrypted session · LeakLens Security</small>
+        <small>Encrypted session · LeakLens</small>
       </section>
-      <Companion message={botMessage} />
     </main>
   );
 }

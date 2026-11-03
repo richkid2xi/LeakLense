@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { companionEvents } from "../lib/companion/events";
+import { companionController } from "../lib/companion/controller";
 import { BRAND, builderBrands, checks, faqs } from "../constants/marketing";
-import { Companion } from "../components/common/Companion";
 import { Arrow, MaterialIcon } from "../components/common/MaterialIcon";
+import { Navbar } from "../components/common/Navbar";
 import { MicroLabel } from "../components/common/MicroLabel";
 import { CoverageContent } from "../components/marketing/CoverageContent";
 import { FindingCards } from "../components/marketing/FindingCards";
@@ -41,10 +42,8 @@ export function MarketingView({
   initialVerifyQuery?: string;
   initialLegalDoc?: LegalDocument | null;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [copied, setCopied] = useState(false);
-  const [navScrolled, setNavScrolled] = useState(false);
   const [verifyModalOpen, setVerifyModalOpen] = useState(initialVerifyOpen);
   const [verifyModalQuery, setVerifyModalQuery] = useState(initialVerifyQuery);
   const [legalDocument, setLegalDocument] = useState<LegalDocument | null>(initialLegalDoc);
@@ -93,23 +92,13 @@ export function MarketingView({
   const showBadgeSection =
     import.meta.env.VITE_BADGES_ENABLED === "true" ||
     (typeof window !== "undefined" &&
-      (new URLSearchParams(window.location.search).get("preview") === "badges" ||
-       import.meta.env.DEV));
+      (new URLSearchParams(window.location.search).get("preview") === "badges" || import.meta.env.DEV));
 
-  const userInitials = user?.name
-    ? user.name
-        .trim()
-        .split(/\s+/)
-        .map((w) => w[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : user?.email
-      ? user.email.slice(0, 2).toUpperCase()
-      : "U";
-  const [botMessage, setBotMessage] = useState(
-    "Give me a deployed URL. I’ll look for the things your launch sprint politely ignored."
-  );
+  const handleFeedback = (msg: string) => {
+    if (msg) {
+      companionController.speak("url_feedback", msg, "normal");
+    }
+  };
 
   useEffect(() => {
     getPublicStats()
@@ -192,10 +181,6 @@ export function MarketingView({
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setNavScrolled(window.scrollY > 32);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-
     const targets = document.querySelectorAll(".reveal-target");
     const observer = new IntersectionObserver(
       (entries) => {
@@ -225,14 +210,12 @@ export function MarketingView({
     document.querySelectorAll("section[id]").forEach((el) => sectionObserver.observe(el));
 
     return () => {
-      window.removeEventListener("scroll", onScroll);
       observer.disconnect();
       sectionObserver.disconnect();
     };
   }, []);
 
   const beginScan = (url: string) => onEnter(url.replace(/^https?:\/\//, ""));
-  const closeMenu = () => setMenuOpen(false);
   const copyPrompt = async () => {
     await navigator.clipboard?.writeText(
       "In Supabase, rotate this exposed key and move it to a server-side environment variable. Remove it from the client bundle, then redeploy."
@@ -244,76 +227,22 @@ export function MarketingView({
 
   return (
     <main>
-      <header className={`topbar ${navScrolled ? "scrolled" : ""}`}>
-        <a className="wordmark" href="#top" onClick={closeMenu}>
-          {BRAND}
-          <sup>®</sup>
-        </a>
-        <button
-          className="menu-toggle"
-          aria-expanded={menuOpen}
-          aria-label="Toggle navigation"
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <MaterialIcon>{menuOpen ? "close" : "menu"}</MaterialIcon>
-        </button>
-        <nav className={menuOpen ? "open" : ""}>
-          <a href="#findings" onClick={closeMenu}>
-            What we find
-          </a>
-          <a href="#coverage" onClick={closeMenu}>
-            Coverage
-          </a>
-          <a href="#how" onClick={closeMenu}>
-            How it works
-          </a>
-          <a href="#safety" onClick={closeMenu}>
-            Safety
-          </a>
-          <a
-            href="/blog"
-            onClick={(e) => {
-              closeMenu();
-              if (onNavigateBlog) {
-                e.preventDefault();
-                onNavigateBlog();
-              }
-            }}
-          >
-            Blog
-          </a>
-          {showBadgeSection && (
-            <a href="#badge" onClick={closeMenu}>
-              Badges
-            </a>
-          )}
-          <a href="#faq" onClick={closeMenu}>
-            FAQ
-          </a>
-          {isLoggedIn ? (
-            <button
-              className="nav-avatar-btn"
-              onClick={onGoToApp}
-              title={`Signed in as ${user?.name || user?.email || "User"} — Go to Dashboard`}
-              aria-label="User Account"
-            >
-              <span className="nav-avatar-circle">{userInitials}</span>
-              <span className="nav-avatar-name">{user?.name || "Dashboard"}</span>
-            </button>
-          ) : (
-            <button className="nav-login" onClick={onLogin}>
-              Log in
-            </button>
-          )}
-          <a
-            className="button primary nav-cta"
-            href={isLoggedIn ? "#top" : "#scan"}
-            onClick={isLoggedIn ? onGoToApp : closeMenu}
-          >
-            {isLoggedIn ? "Open scanner" : "Scan my app"}
-          </a>
-        </nav>
-      </header>
+      <Navbar
+        activeRoute="home"
+        isLoggedIn={isLoggedIn}
+        user={user}
+        onNavigateHome={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        onNavigateBlog={onNavigateBlog}
+        onGoToApp={onGoToApp}
+        onLogin={onLogin}
+        onScanClick={() => {
+          const scanInput = document.querySelector("#scan input");
+          if (scanInput instanceof HTMLElement) {
+            scanInput.focus();
+          }
+        }}
+        showBadgeSection={showBadgeSection}
+      />
 
       <section className="hero grid-section" id="top">
         <div className="cross cross-tl" />
@@ -323,16 +252,12 @@ export function MarketingView({
           <span className={`hero-typewriter-cursor ${typingComplete ? "blink" : ""}`}>|</span>
         </h1>
         <p className="hero-copy">
-          {BRAND} checks websites you own for leaked keys, open databases, exposed files, and misconfigurations. Then it gives you the fix in plain English.
+          {BRAND} checks websites you own for leaked keys, open databases, exposed files, and misconfigurations. Then it
+          gives you the fix in plain English.
         </p>
-        <UrlForm onStart={beginScan} onFeedback={setBotMessage} />
+        <UrlForm onStart={beginScan} onFeedback={handleFeedback} />
         <p className="helper">
           You must prove you own or are authorised to scan the site. LeakLens will not scan unverified domains.
-        </p>
-        <p className="scan-consent">
-          By starting a scan, you confirm you’re authorised and agree to the{" "}
-          <button onClick={() => setLegalDocument("terms")}>Terms of Service</button> and acknowledge the{" "}
-          <button onClick={() => setLegalDocument("privacy")}>Privacy Policy</button>.
         </p>
         <HeroScanCard />
       </section>
@@ -361,7 +286,8 @@ export function MarketingView({
             Your keys shipped too.
           </h2>
           <p>
-            Modern frameworks and AI builders make it easy to deploy in hours. They can also make it easy to put sensitive secrets in public places.
+            Modern frameworks and AI builders make it easy to deploy in hours. They can also make it easy to put
+            sensitive secrets in public places.
           </p>
         </div>
         <div className="checklist">
@@ -473,7 +399,6 @@ export function MarketingView({
       {showBadgeSection && (
         <BadgeShowcase
           onVerifyBadge={handleOpenVerifyModal}
-          onViewBadgeTerms={() => setLegalDocument("badge_terms")}
           onGoToApp={onGoToApp}
           isLoggedIn={isLoggedIn}
         />
@@ -500,7 +425,7 @@ export function MarketingView({
       <section className="closing grid-section reveal-target" id="scan">
         <MicroLabel>YOUR APP / YOUR CALL</MicroLabel>
         <h2>Check your app before someone else does.</h2>
-        <UrlForm compact onStart={beginScan} onFeedback={setBotMessage} />
+        <UrlForm compact onStart={beginScan} onFeedback={handleFeedback} />
         <p className="helper">Read-only scan. Ownership verification required.</p>
         <p className="scan-consent">
           By starting a scan, you agree to the{" "}
@@ -541,7 +466,18 @@ export function MarketingView({
             <a href="#findings">What we find</a>
             <a href="#coverage">Coverage</a>
             <a href="#safety">Safety</a>
-            <a href="/blog" className="footer-blog-link" onClick={(e) => { if (onNavigateBlog) { e.preventDefault(); onNavigateBlog(); } }}>Blog</a>
+            <a
+              href="/blog"
+              className="footer-blog-link"
+              onClick={(e) => {
+                if (onNavigateBlog) {
+                  e.preventDefault();
+                  onNavigateBlog();
+                }
+              }}
+            >
+              Blog
+            </a>
             {showBadgeSection && <a href="#badge">Badges</a>}
           </div>
           <div>
@@ -572,7 +508,13 @@ export function MarketingView({
             <button type="button" className="footer-link-btn" onClick={() => setLegalDocument("disclosure")}>
               Security & disclosure
             </button>
-            <a href="/blog/rss.xml" target="_blank" rel="noopener noreferrer" className="footer-link-btn" style={{ textDecoration: 'none', display: 'inline-block' }}>
+            <a
+              href="/blog/rss.xml"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-link-btn"
+              style={{ textDecoration: "none", display: "inline-block" }}
+            >
               RSS Feed
             </a>
           </div>
@@ -594,7 +536,6 @@ export function MarketingView({
           <span>POWERED BY LEAKLENS ENGINE · READ-ONLY EXPOSURE DETECTION</span>
         </div>
       </footer>
-      <Companion message={botMessage} />
       <BadgeVerifyModal
         isOpen={verifyModalOpen}
         initialQuery={verifyModalQuery}

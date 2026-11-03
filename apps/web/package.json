@@ -9,6 +9,7 @@
     "preview": "node scripts/preview-server.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:responsive": "playwright test",
     "prebuild": "node scripts/generate-assets.mjs"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@resvg/resvg-js": "2.6.2",
     "@tailwindcss/vite": "^4.0.0",
     "@types/node": "^22.0.0",

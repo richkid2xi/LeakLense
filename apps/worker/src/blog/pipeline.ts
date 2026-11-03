@@ -77,16 +77,20 @@ export async function runWeeklyBlogPipeline(
       sourcesProcessed++;
 
       // Update source status
-      await prisma.blogSource.update({
-        where: { id: source.id },
-        data: {
-          lastFetchedAt: now,
-          lastStatus: String(fetchRes.statusCode),
-          failureCount: 0,
-          etag: fetchRes.etag || source.etag,
-          lastModified: fetchRes.lastModified || source.lastModified,
-        },
-      });
+      try {
+        await prisma.blogSource.update({
+          where: { id: source.id },
+          data: {
+            lastFetchedAt: now,
+            lastStatus: String(fetchRes.statusCode),
+            failureCount: 0,
+            etag: fetchRes.etag || source.etag,
+            lastModified: fetchRes.lastModified || source.lastModified,
+          },
+        });
+      } catch (statusErr: any) {
+        console.warn(`[Blog Pipeline] Could not update source status for ${source.name}:`, statusErr.message);
+      }
 
       if (fetchRes.notModified || !fetchRes.feed?.items || fetchRes.feed.items.length === 0) {
         continue;
@@ -136,15 +140,19 @@ export async function runWeeklyBlogPipeline(
     } catch (err: any) {
       sourcesFailed++;
       console.warn(`[Blog Pipeline] Source fetch failed for ${source.name} (${source.feedUrl}):`, err.message);
-      const newFailures = source.failureCount + 1;
-      await prisma.blogSource.update({
-        where: { id: source.id },
-        data: {
-          failureCount: newFailures,
-          enabled: newFailures < 5, // auto-disable after 5 consecutive failures
-          lastStatus: "FAILED",
-        },
-      });
+      try {
+        const newFailures = source.failureCount + 1;
+        await prisma.blogSource.update({
+          where: { id: source.id },
+          data: {
+            failureCount: newFailures,
+            enabled: newFailures < 5, // auto-disable after 5 consecutive failures
+            lastStatus: "FAILED",
+          },
+        });
+      } catch (dbErr: any) {
+        console.warn(`[Blog Pipeline] Could not update failure status for ${source.name}:`, dbErr.message);
+      }
     }
   }
 
@@ -210,6 +218,7 @@ export async function runWeeklyBlogPipeline(
           title: postRecord.title,
           summary: postRecord.title,
           canonicalUrl: postRecord.canonicalUrl,
+          sourceName: postRecord.source.name,
         });
         summary = generated.summary;
         takeaways = generated.takeaways;
@@ -222,6 +231,7 @@ export async function runWeeklyBlogPipeline(
             content: postRecord.title,
             canonicalUrl: postRecord.canonicalUrl,
             sourceHomepage: postRecord.source.homepage,
+            sourceName: postRecord.source.name,
           },
           { mockFetch: options.mockFetch }
         );
@@ -237,6 +247,7 @@ export async function runWeeklyBlogPipeline(
             title: postRecord.title,
             summary: postRecord.title,
             canonicalUrl: postRecord.canonicalUrl,
+            sourceName: postRecord.source.name,
           });
           summary = det.summary;
           takeaways = det.takeaways;
@@ -244,6 +255,16 @@ export async function runWeeklyBlogPipeline(
           generatedBy = "deterministic";
         }
       }
+    }
+
+    // Never publish if a valid summary cannot be generated
+    if (!summary || summary.trim().length === 0 || takeaways.length !== 3) {
+      console.warn(`[Blog Pipeline] Skipping pick ${postRecord.id} (${postRecord.title}): valid summary could not be generated.`);
+      await prisma.blogPost.update({
+        where: { id: postRecord.id },
+        data: { status: "draft" },
+      });
+      continue;
     }
 
     await prisma.blogPost.update({

@@ -46,9 +46,23 @@ export interface CompanionEventPayloads {
     id: string | number;
     title: string;
     severity: SeverityLevel;
+    checkId?: string;
     category?: string;
     where?: string;
+    remediationPrompt?: string;
   };
+  finding_closed: {
+    id?: string | number;
+  };
+  blog_post_viewed: {
+    slug: string;
+    title: string;
+    summary?: string;
+  };
+  drawer_opened: {
+    drawerType: string;
+  };
+  drawer_closed: Record<string, never>;
   fix_prompt_copied: {
     findingId?: string | number;
   };
@@ -71,7 +85,24 @@ export interface CompanionEventPayloads {
   };
   modal_closed: Record<string, never>;
   companion_action_requested: {
-    actionId: "show_worst_finding" | "copy_fix_prompt" | "show_verification_steps";
+    actionId:
+      | "how_verification_works"
+      | "what_do_you_check"
+      | "scan_my_app"
+      | "see_coverage"
+      | "show_worst_finding"
+      | "copy_fix_prompt"
+      | "rescan"
+      | "what_does_score_mean"
+      | "explain_finding_simply"
+      | "open_badge_settings"
+      | "show_verification_steps"
+      | "why_verify"
+      | "explain_blog_pick"
+      | "view_weekly_picks"
+      | "subscribe_rss"
+      | (string & {});
+    payload?: unknown;
   };
 }
 
@@ -105,10 +136,7 @@ class TypedEventBus {
     }
   }
 
-  on<K extends CompanionEventKey>(
-    event: K,
-    handler: Handler<CompanionEventPayloads[K]>
-  ): () => void {
+  on<K extends CompanionEventKey>(event: K, handler: Handler<CompanionEventPayloads[K]>): () => void {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
