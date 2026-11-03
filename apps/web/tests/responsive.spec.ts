@@ -374,7 +374,7 @@ test.describe('Responsive Layout Specification & Zero-Overflow Audits', () => {
       expect(heroClutter.helperText).toContain('You must prove you own or are authorised');
     });
 
-    test('at 360px: badge showcase actions stack with full-width tap targets', async ({ page }) => {
+    test('at 360px: badge showcase actions remain inline with no badge terms link', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.goto('/?preview=badges#badge', { waitUntil: 'domcontentloaded' });
       await page.evaluate(() => {
@@ -386,22 +386,21 @@ test.describe('Responsive Layout Specification & Zero-Overflow Audits', () => {
         const primaryBtn = actions?.querySelector('.button.primary');
         const termsLink = actions?.querySelector('.badge-terms-link');
         const actionsComputed = actions ? window.getComputedStyle(actions) : null;
-        const btnComputed = primaryBtn ? window.getComputedStyle(primaryBtn) : null;
 
         return {
           flexDirection: actionsComputed?.flexDirection,
           btnWidth: primaryBtn?.getBoundingClientRect().width,
           containerWidth: actions?.getBoundingClientRect().width,
           btnHeight: primaryBtn?.getBoundingClientRect().height,
-          termsHeight: termsLink?.getBoundingClientRect().height,
+          hasTermsLink: Boolean(termsLink),
         };
       });
 
-      expect(actionsInfo.flexDirection).toBe('column');
-      expect(actionsInfo.btnHeight).toBeGreaterThanOrEqual(44);
-      expect(actionsInfo.termsHeight).toBeGreaterThanOrEqual(44);
-      // Button takes full width of container
-      expect(actionsInfo.btnWidth).toBeCloseTo(actionsInfo.containerWidth!, -1);
+      expect(actionsInfo.flexDirection).toBe('row');
+      expect(actionsInfo.btnHeight).toBeGreaterThanOrEqual(40);
+      expect(actionsInfo.hasTermsLink).toBe(false);
+      // Inline button width is narrower than full container
+      expect(actionsInfo.btnWidth).toBeLessThan(actionsInfo.containerWidth!);
     });
   });
 });

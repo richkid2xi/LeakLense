@@ -399,7 +399,6 @@ export function MarketingView({
       {showBadgeSection && (
         <BadgeShowcase
           onVerifyBadge={handleOpenVerifyModal}
-          onViewBadgeTerms={() => setLegalDocument("badge_terms")}
           onGoToApp={onGoToApp}
           isLoggedIn={isLoggedIn}
         />

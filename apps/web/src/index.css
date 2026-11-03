@@ -1313,7 +1313,7 @@ footer { overflow: hidden; padding: 70px 32px 18px; color: #aaa; background: var
     justify-content: center;
   }
   .grid-section { padding-left: clamp(16px, 4vw, 20px); padding-right: clamp(16px, 4vw, 20px); background-size: 25% 100%; }
-  .hero { min-height: 720px; padding-top: 70px; }
+  .hero { min-height: auto; padding-top: clamp(48px, 8vw, 68px); padding-bottom: clamp(24px, 4vw, 36px); }
   .hero h1 { font-size: clamp(38px, 9vw, 58px); line-height: .95; text-wrap: balance; overflow-wrap: break-word; }
   .hero-copy { font-size: clamp(15px, 2.5vw, 17px); line-height: 1.6; }
   .url-form {
@@ -7144,7 +7144,61 @@ pre {
   }
 }
 
-/* Badge Showcase Landing Section on mobile */
+/* Badge Showcase Landing Section on mobile (tight spacing & inline CTAs) */
+@media (max-width: 640px) {
+  .badge-showcase {
+    padding-top: clamp(36px, 6vw, 56px) !important;
+    padding-bottom: clamp(36px, 6vw, 56px) !important;
+  }
+  .badge-showcase-info h2 {
+    font-size: clamp(28px, 6.5vw, 40px) !important;
+    margin: 10px 0 10px !important;
+    line-height: 1.05 !important;
+  }
+  .badge-showcase-summary {
+    margin: 0 0 18px !important;
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+  }
+  .badge-rules-list {
+    margin-bottom: 20px !important;
+    padding-top: 16px !important;
+    gap: 10px !important;
+  }
+  .badge-rule-card {
+    padding: 12px 14px !important;
+    gap: 12px !important;
+  }
+  .badge-preview-card {
+    padding: 16px 14px !important;
+  }
+  .badge-live-canvas {
+    padding: 16px 12px !important;
+    min-height: 105px !important;
+    height: auto !important;
+    margin-bottom: 14px !important;
+  }
+  .badge-showcase-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+    width: auto !important;
+  }
+  .badge-showcase-actions .button {
+    width: auto !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    padding: 0 16px !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+}
+
 @media (max-width: 480px) {
   .badge-preview-top {
     flex-direction: column !important;
@@ -7161,22 +7215,6 @@ pre {
     min-height: 40px !important;
     justify-content: center;
   }
-  .badge-showcase-actions {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 10px !important;
-    width: 100% !important;
-  }
-  .badge-showcase-actions .button {
-    width: 100%;
-    min-height: 44px;
-    justify-content: center;
-  }
-  .badge-terms-link {
-    justify-content: center;
-    min-height: 44px;
-    width: 100%;
-  }
   .badge-svg-wrap {
     max-width: 100% !important;
     height: auto !important;
@@ -7185,10 +7223,5 @@ pre {
     max-width: 100% !important;
     height: auto !important;
     display: block;
-  }
-  .badge-live-canvas {
-    padding: 16px 12px !important;
-    min-height: 105px !important;
-    height: auto !important;
   }
 }

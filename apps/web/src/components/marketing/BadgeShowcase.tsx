@@ -9,7 +9,6 @@ import { MicroLabel } from "../common/MicroLabel";
 
 interface BadgeShowcaseProps {
   onVerifyBadge?: (badgeIdOrDomain?: string) => void;
-  onViewBadgeTerms?: () => void;
   onGoToApp?: () => void;
   isLoggedIn?: boolean;
 }
@@ -22,7 +21,6 @@ const STYLES: { id: BadgeStyle; name: string }[] = [
 
 export function BadgeShowcase({
   onVerifyBadge,
-  onViewBadgeTerms,
   onGoToApp,
   isLoggedIn = false,
 }: BadgeShowcaseProps) {
@@ -89,15 +87,6 @@ export function BadgeShowcase({
             >
               Verify a badge <Arrow />
             </button>
-            {onViewBadgeTerms && (
-              <button
-                type="button"
-                className="link-button badge-terms-link"
-                onClick={onViewBadgeTerms}
-              >
-                Badge terms
-              </button>
-            )}
             {isLoggedIn && onGoToApp && (
               <button
                 type="button"
