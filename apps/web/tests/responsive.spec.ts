@@ -243,5 +243,118 @@ test.describe('Responsive Layout Specification & Zero-Overflow Audits', () => {
       expect(bottomPadding).toBeGreaterThanOrEqual(80);
     });
   });
+
+  // 6. Interactive Sample Scan Window & Inline Toolbar Specifications
+  test.describe('Sample Scan Window & Inline Mobile Toolbars', () => {
+    test('at 360px: sample scan top bar is a single row with title and Replay button cleanly aligned without wrapping', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      const headerInfo = await page.evaluate(() => {
+        const header = document.querySelector('.hero-scan-header');
+        const host = document.querySelector('.hero-scan-host');
+        const replayBtn = document.querySelector('.hero-scan-replay-btn');
+        const headerComputed = header ? window.getComputedStyle(header) : null;
+        const hostRect = host?.getBoundingClientRect();
+        const replayRect = replayBtn?.getBoundingClientRect();
+
+        return {
+          flexWrap: headerComputed?.flexWrap,
+          hostTop: hostRect?.top,
+          replayTop: replayRect?.top,
+          hostHeight: hostRect?.height,
+          replayHeight: replayRect?.height,
+          hostText: host?.textContent,
+        };
+      });
+
+      expect(headerInfo.flexWrap).toBe('nowrap');
+      expect(headerInfo.hostText).toContain('acme-notes.app');
+      expect(Math.abs((headerInfo.hostTop || 0) - (headerInfo.replayTop || 0))).toBeLessThanOrEqual(10);
+    });
+
+    test('at 360px: sample scan footer stays on a single line with flex-nowrap', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      const footerInfo = await page.evaluate(() => {
+        const footer = document.querySelector('.hero-scan-footer');
+        const summary = footer?.querySelector('.hero-scan-footer-summary');
+        const right = footer?.querySelector('.hero-scan-footer-right');
+        const footerComputed = footer ? window.getComputedStyle(footer) : null;
+        const summaryRect = summary?.getBoundingClientRect();
+        const rightRect = right?.getBoundingClientRect();
+
+        return {
+          flexWrap: footerComputed?.flexWrap,
+          summaryTop: summaryRect?.top,
+          rightTop: rightRect?.top,
+        };
+      });
+
+      expect(footerInfo.flexWrap).toBe('nowrap');
+      expect(Math.abs((footerInfo.summaryTop || 0) - (footerInfo.rightTop || 0))).toBeLessThanOrEqual(10);
+    });
+
+    test('at 360px: sample scan check rows remain inline (flex-direction row) instead of stacking', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      const rowDirection = await page.evaluate(() => {
+        const trigger = document.querySelector('.hero-scan-row-trigger');
+        return trigger ? window.getComputedStyle(trigger).flexDirection : '';
+      });
+
+      expect(rowDirection).toBe('row');
+    });
+
+    test('at 360px: landing URL scan form stays inline (input and button side-by-side)', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      const formInfo = await page.evaluate(() => {
+        const form = document.querySelector('.url-form');
+        const input = form?.querySelector('input');
+        const btn = form?.querySelector('.button');
+        const formComputed = form ? window.getComputedStyle(form) : null;
+        const inputRect = input?.getBoundingClientRect();
+        const btnRect = btn?.getBoundingClientRect();
+
+        return {
+          flexDirection: formComputed?.flexDirection,
+          inputTop: inputRect?.top,
+          btnTop: btnRect?.top,
+        };
+      });
+
+      expect(formInfo.flexDirection).toBe('row');
+      expect(Math.abs((formInfo.inputTop || 0) - (formInfo.btnTop || 0))).toBeLessThanOrEqual(8);
+    });
+
+    test('at 360px: badge segmented control buttons remain inline on a single row (flex-wrap nowrap)', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto('/?preview=badges#badge', { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => {
+        document.querySelectorAll('.reveal-target').forEach((el) => el.classList.add('is-visible'));
+      });
+
+      const segmentedInfo = await page.evaluate(() => {
+        const segmented = document.querySelector('.badge-style-segmented');
+        const buttons = segmented ? Array.from(segmented.querySelectorAll('.badge-segment-btn')) : [];
+        const segmentedComputed = segmented ? window.getComputedStyle(segmented) : null;
+        const buttonTops = buttons.map((b) => b.getBoundingClientRect().top);
+
+        return {
+          flexWrap: segmentedComputed?.flexWrap,
+          buttonCount: buttons.length,
+          allOnSameRow: buttonTops.every((top) => Math.abs(top - buttonTops[0]) < 8),
+        };
+      });
+
+      expect(segmentedInfo.flexWrap).toBe('nowrap');
+      expect(segmentedInfo.buttonCount).toBe(3);
+      expect(segmentedInfo.allOnSameRow).toBe(true);
+    });
+  });
 });
 
