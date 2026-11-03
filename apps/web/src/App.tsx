@@ -15,12 +15,13 @@ const AuthScreen = lazy(() => import("./views/AuthScreen").then((m) => ({ defaul
 export { VerificationModal } from "./components/modals/VerificationModal";
 
 export type AppView =
-  "marketing" | "auth" | "app" | "verify" | "badge_terms" | "about_scanner" | "terms" | "privacy" | "security" | "blog";
+  "marketing" | "auth" | "app" | "verify" | "badge_terms" | "about_scanner" | "terms" | "privacy" | "security" | "blog" | "404";
 
 export default function App() {
   const [view, setView] = useState<AppView>(() => {
     if (typeof window !== "undefined") {
       const path = window.location.pathname;
+      if (path === "/404") return "404";
       if (path.startsWith("/verify")) return "verify";
       if (path === "/terms/badge" || path === "/badge/terms" || path === "/badge-terms") return "badge_terms";
       if (path === "/about-scanner" || path === "/about_scanner") return "about_scanner";
@@ -78,6 +79,8 @@ export default function App() {
         const match = path.match(/^\/blog\/([^/]+)/);
         setBlogSlug(match && match[1] && match[1] !== "rss.xml" ? match[1] : "");
         setView("blog");
+      } else if (path === "/404") {
+        setView("404");
       } else if (!isLoggedIn) {
         setView("marketing");
       }
@@ -155,7 +158,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const companionRoute = view === "terms" || view === "privacy" || view === "security" ? "marketing" : view;
+    const companionRoute =
+      view === "terms" || view === "privacy" || view === "security" || view === "404" ? "marketing" : view;
     companionEvents.emit("route_changed", { route: companionRoute });
   }, [view]);
 
@@ -227,7 +231,7 @@ export default function App() {
   return (
     <>
       <NodeNetwork />
-      {view !== "app" && view !== "auth" && view !== "blog" && (
+      {view !== "app" && view !== "auth" && view !== "blog" && view !== "404" && (
         <MarketingView
           isLoggedIn={isLoggedIn}
           user={user}
@@ -269,6 +273,46 @@ export default function App() {
             setView("about_scanner");
           }}
         />
+      )}
+      {view === "404" && (
+        <div className="verify-page-shell" style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+          <header className="verify-header">
+            <div className="verify-header-inner">
+              <button
+                className="verify-logo-btn"
+                onClick={() => {
+                  setView("marketing");
+                  window.history.pushState({}, "", "/");
+                }}
+                aria-label="LeakLens home"
+              >
+                <span className="verify-logo-text">LEAKLENS</span>
+                <span className="verify-logo-pill">404</span>
+              </button>
+            </div>
+          </header>
+          <main className="verify-container" style={{ textAlign: "center", margin: "auto" }}>
+            <div className="legal-copy-card" style={{ maxWidth: "540px", margin: "0 auto", padding: "48px 32px" }}>
+              <h1 style={{ fontFamily: "Instrument Serif", fontSize: "clamp(36px, 6vw, 56px)", margin: "16px 0 12px", lineHeight: 1.05 }}>
+                404.
+              </h1>
+              <p style={{ color: "var(--muted)", fontSize: "15px", lineHeight: 1.6, marginBottom: "28px" }}>
+                The page you requested could not be found or has moved.
+              </p>
+              <button
+                type="button"
+                className="button primary"
+                style={{ minHeight: "44px" }}
+                onClick={() => {
+                  setView("marketing");
+                  window.history.pushState({}, "", "/");
+                }}
+              >
+                Return to homepage
+              </button>
+            </div>
+          </main>
+        </div>
       )}
       {view === "app" && (
         <Suspense fallback={<div className="min-h-screen bg-[#07090E]" />}>

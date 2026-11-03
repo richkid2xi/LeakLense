@@ -50,7 +50,7 @@ export function BadgeShowcase({
         {/* Left Column: Context, Rules, and Verifier Action */}
         <div className="badge-showcase-info">
           <div className="section-title">
-            <MicroLabel>04.5 / OPT-IN BADGE</MicroLabel>
+            <MicroLabel>OPT-IN BADGE</MicroLabel>
             <h2>Show your scan.</h2>
             <p className="badge-showcase-summary">
               Site owners can display an opt-in live badge that links to their scan verification.
@@ -58,23 +58,23 @@ export function BadgeShowcase({
           </div>
 
           <div className="badge-rules-list">
-            <div className="badge-rule-item">
+            <div className="badge-rule-card">
               <span className="badge-rule-pill">01</span>
-              <div>
+              <div className="badge-rule-content">
                 <strong>30-day dynamic window</strong>
                 <p>Expires 30 days after your latest completed scan without a rescan.</p>
               </div>
             </div>
-            <div className="badge-rule-item">
+            <div className="badge-rule-card">
               <span className="badge-rule-pill">02</span>
-              <div>
+              <div className="badge-rule-content">
                 <strong>Accurate status</strong>
                 <p>Displays &ldquo;No issues found&rdquo; only while true for the checks run.</p>
               </div>
             </div>
-            <div className="badge-rule-item">
+            <div className="badge-rule-card">
               <span className="badge-rule-pill">03</span>
-              <div>
+              <div className="badge-rule-content">
                 <strong>Zero false claims</strong>
                 <p>Never a security certification, warranty, or marketing seal.</p>
               </div>
