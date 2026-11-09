@@ -14,11 +14,11 @@
   },
   "dependencies": {
     "@leaklens/shared": "workspace:*",
-    "undici": "^7.4.0"
+    "undici": "^8.12.4"
   },
   "devDependencies": {
-    "@types/node": "^22.13.5",
-    "typescript": "^5.7.0",
-    "vitest": "^3.0.7"
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
   }
 }
