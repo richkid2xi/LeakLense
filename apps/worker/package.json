@@ -20,16 +20,16 @@
     "@leaklens/kb": "workspace:*",
     "@leaklens/security": "workspace:*",
     "@leaklens/shared": "workspace:*",
-    "@prisma/client": "^6.4.1",
-    "dotenv": "^16.4.7",
-    "pg-boss": "^10.1.4",
-    "zod": "^3.24.2"
+    "@prisma/client": "^7.10.1",
+    "dotenv": "^18.0.10",
+    "pg-boss": "^12.43.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^22.13.5",
-    "prisma": "^6.4.1",
-    "tsx": "^4.19.3",
-    "typescript": "^5.7.0",
-    "vitest": "^3.0.7"
+    "@types/node": "^26.6.12",
+    "prisma": "^7.10.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
